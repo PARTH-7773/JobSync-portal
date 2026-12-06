@@ -6,7 +6,6 @@ import toast from "react-hot-toast";
 
 function EmployerProfileWrapper({ children }) {
   const { loading, user } = useContext(UserDataContext);
-  // console.log(user, loading);
   const navigate = useNavigate();
 
   useEffect(() => {

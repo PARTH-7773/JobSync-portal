@@ -17,6 +17,7 @@ import CompanyProfile from "./pages/CompanyProfile";
 import EmployerProfileWrapper from "./pages/EmployerProfileWrapper";
 import Notification from "./pages/Notification";
 import Employer_Dashboard from "./pages/Employer_Dashboard";
+import View_applications from "./pages/View_applications";
 
 function App() {
   return (
@@ -69,6 +70,15 @@ function App() {
           element={
             <EmployerProfileWrapper>
               <Employer_Dashboard />
+            </EmployerProfileWrapper>
+          }
+        />
+
+        <Route
+          path="/view-applications"
+          element={
+            <EmployerProfileWrapper>
+              <View_applications />
             </EmployerProfileWrapper>
           }
         />
