@@ -85,7 +85,7 @@ export const employerMiddleware = async (req, res, next) => {
 
         const blacklistToken = await BlackListToken.findOne({ token })
         if (blacklistToken) {
-            req.clearCookie('token')
+            res.clearCookie('token')
             return res.status(401).json({
                 success: false,
                 message: "Invalid token, Please login"
@@ -110,7 +110,7 @@ export const employerMiddleware = async (req, res, next) => {
 }
 
 export const seekerMiddleware = async(req,res,next)=>{
-    const token = req.cookies?.token || req.headers.authMiddleware?.split(" ")[ 1 ];
+    const token = req.cookies?.token || req.headers.authorization?.split(" ")[ 1 ];
 
     if (!token) {
         return res.status(401).json({

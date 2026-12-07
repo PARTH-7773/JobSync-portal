@@ -2,16 +2,21 @@ import { body } from "express-validator";
 
 export const userRegisterValidation = [
 
-    body('fullname').isLength({ min: 5 }).withMessage('Fullname must be at least 3 charactors long.'),
-    body('username').isLength({ min: 3 }).withMessage(' Username must be at least 3 charactors long.'),
-    body('email').isEmail().withMessage('Invalid Email'),
-    body('email').isLowercase().withMessage('Please email should be lowercase'),
-    body('password').isLength({ min: 6 }).trim().withMessage('Password must be at least 6 charactors long'),
+    body('fullname').trim().isLength({ min: 3 }).withMessage('Fullname must be at least 3 characters long.'),
+    body('username').trim().isLength({ min: 3 }).withMessage('Username must be at least 3 characters long.'),
+    body('email').trim().isEmail().withMessage('Invalid Email'),
+    body('password').isLength({ min: 6 }).trim().withMessage('Password must be at least 6 characters long'),
 ]
 
 export const userLoginValidation = [
-    body('email').isEmail().withMessage('Invalid Email'),
-    body('password').isLength({ min: 6 }).trim().withMessage('Password must be at least 6 charactors long')
+    body().custom((value) => {
+        const loginId = (value.identifier || value.email || value.username || "").trim();
+        if (!loginId) {
+            throw new Error('Email or username is required');
+        }
+        return true;
+    }),
+    body('password').isLength({ min: 6 }).trim().withMessage('Password must be at least 6 characters long')
 ]
 
 export const newJobValdation = [

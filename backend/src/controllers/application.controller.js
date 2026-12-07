@@ -1,4 +1,4 @@
-import { createApplication, getAllApplied, getApplication, getJobsApplication } from "../services/application.service.js";
+import { createApplication, getAllApplied, getApplication, getJobsApplication, updateApplicationStatus } from "../services/application.service.js";
 
 const applyJob = async (req, res) => {
 
@@ -143,4 +143,30 @@ const getAllJobsApplications = async (req, res) => {
 }
 
 
-export default { getAllApplications, applyJob, getApply, getAllJobsApplications }
+const updateStatus = async (req, res) => {
+    const emp_id = req.user._id;
+    const { applicationId } = req.params;
+    const { status } = req.body;
+
+    try {
+        const updated = await updateApplicationStatus(emp_id, applicationId, status);
+        if (!updated) {
+            return res.status(404).json({
+                success: false,
+                message: 'Application not found'
+            });
+        }
+        return res.status(200).json({
+            success: true,
+            message: 'Application status updated',
+            data: updated
+        });
+    } catch (error) {
+        return res.status(400).json({
+            success: false,
+            message: error.message
+        });
+    }
+};
+
+export default { getAllApplications, applyJob, getApply, getAllJobsApplications, updateStatus }

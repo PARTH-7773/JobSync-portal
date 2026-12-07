@@ -12,6 +12,7 @@ applicationRouter.get('/me-applied/:_id', seekerMiddleware, applicationControlle
 
 // applicationRouter.get('/get-all-jobs-application/:jobs_id', employerMiddleware, applicationController.getAllJobsApplications)
 applicationRouter.get('/get-all-jobs-application', employerMiddleware, applicationController.getAllJobsApplications)
+applicationRouter.patch('/status/:applicationId', employerMiddleware, applicationController.updateStatus)
 
 
 export default applicationRouter;

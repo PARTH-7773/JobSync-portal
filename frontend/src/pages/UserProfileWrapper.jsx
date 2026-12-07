@@ -1,8 +1,9 @@
 import { useContext, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import { UserDataContext } from "../context/UserContext";
+import Hearder from "../components/Hearder";
 
-function UserProfileWrapper({ children }) {
+function UserProfileWrapper({ children, requiredRole = "seeker" }) {
   const { loading, user } = useContext(UserDataContext);
   const navigate = useNavigate();
 
@@ -10,20 +11,25 @@ function UserProfileWrapper({ children }) {
     if (!loading) {
       if (!user) {
         navigate("/signIn", { replace: true });
-      } else if (user.role !== "seeker") {
-        navigate("/signIn", { replace: true });
+      } else if (requiredRole && user.role !== requiredRole) {
+        navigate(
+          user.role === "employer" ? "/employer-dashboard" : "/browse-job",
+          { replace: true }
+        );
       }
     }
-  }, [user, loading, navigate]);
+  }, [user, loading, requiredRole, navigate]);
+
   if (loading) {
     return (
-      <>
-        <div className="flex justify-center items-center h-screen bg-gray-50">
-          <span className="text-xl font-semibold text-gray-600">
-            Verifying session....
+      <div className="min-h-screen flex flex-col bg-light-surface">
+        <Hearder />
+        <div className="flex-1 flex justify-center items-center">
+          <span className="font-headline text-title-md text-light-on-surface-variant">
+            Verifying session...
           </span>
         </div>
-      </>
+      </div>
     );
   }
 

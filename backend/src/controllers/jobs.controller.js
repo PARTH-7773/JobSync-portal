@@ -1,5 +1,5 @@
 import { validationResult } from "express-validator"
-import { browseJobs, companyJobs, createJob, findJob, findjobs } from "../services/job.service.js"
+import { browseJobs, companyJobs, createJob, deleteCompanyJob, findJob, findjobs, updateCompanyJob } from "../services/job.service.js"
 import { getCompanyProfile } from "../services/companies.service.js"
 
 const newJob = async (req, res) => {
@@ -64,10 +64,12 @@ async function getAllJobs(req, res) {
 
 async function browseAllJobs(req, res) {
     try {
+        const result = await browseJobs(req.query)
         return res.status(200).json({
             success: true,
             message: "Jobs fetch successfully",
-            data: await browseJobs()
+            data: result.jobs,
+            pagination: result.pagination
         })
     } catch (error) {
         return res.status(500).json({
@@ -79,10 +81,15 @@ async function browseAllJobs(req, res) {
 
 async function getJob(req, res) {
     const _id = req.params.id;
-    // console.log(_id)
     try {
-
         const job = await findJob(_id);
+        if (!job) {
+            return res.status(404).json({
+                success: false,
+                message: "Job not found",
+                data: null
+            })
+        }
         return res.status(200).json({
             success: true,
             message: "Job fetched successfully",
@@ -106,10 +113,10 @@ async function activeJobs(req, res) {
     }
     try {
         const active = await companyJobs(company_id)
-        return res.status(active.length > 0 ? 200 : 404).json({
-            success: active.length > 0 ? true : false,
+        return res.status(200).json({
+            success: true,
             message: active.length > 0 ? 'Company jobs fetch successfully' : 'NO JOBS POST YET.',
-            data: active.length > 0 ? active : null
+            data: active
         })
 
     } catch (error) {
@@ -120,4 +127,41 @@ async function activeJobs(req, res) {
     }
 }
 
-export default { newJob, getAllJobs, browseAllJobs, getJob, activeJobs }
+async function updateJob(req, res) {
+    try {
+        const company = await getCompanyProfile(req.user._id)
+        if (!company) {
+            return res.status(404).json({ success: false, message: "Company profile not found" })
+        }
+        const allowed = ['title', 'description', 'requirements', 'location', 'salary_range', 'job_type', 'category', 'status']
+        const updates = {}
+        for (const key of allowed) {
+            if (req.body[key] !== undefined) updates[key] = req.body[key]
+        }
+        const updated = await updateCompanyJob(req.params.id, company._id, updates)
+        if (!updated) {
+            return res.status(404).json({ success: false, message: "Job not found" })
+        }
+        return res.status(200).json({ success: true, message: "Job updated successfully", data: updated })
+    } catch (error) {
+        return res.status(500).json({ success: false, message: error.message })
+    }
+}
+
+async function deleteJob(req, res) {
+    try {
+        const company = await getCompanyProfile(req.user._id)
+        if (!company) {
+            return res.status(404).json({ success: false, message: "Company profile not found" })
+        }
+        const deleted = await deleteCompanyJob(req.params.id, company._id)
+        if (!deleted) {
+            return res.status(404).json({ success: false, message: "Job not found" })
+        }
+        return res.status(200).json({ success: true, message: "Job deleted successfully" })
+    } catch (error) {
+        return res.status(500).json({ success: false, message: error.message })
+    }
+}
+
+export default { newJob, getAllJobs, browseAllJobs, getJob, activeJobs, updateJob, deleteJob }

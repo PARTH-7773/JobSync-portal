@@ -1,5 +1,5 @@
 import { validationResult } from "express-validator";
-import { createNewCompany, getCompanyProfile } from "../services/companies.service.js";
+import { createNewCompany, getAllPublicCompanies, getCompanyProfile } from "../services/companies.service.js";
 
 async function createComponie(req, res) {
 
@@ -48,4 +48,20 @@ async function Profile(req, res) {
     }
 }
 
-export default { createComponie, Profile }
+async function listCompanies(req, res) {
+    try {
+        const companiesList = await getAllPublicCompanies();
+        return res.status(200).json({
+            success: true,
+            message: 'Companies fetched successfully.',
+            data: companiesList
+        })
+    } catch (error) {
+        return res.status(500).json({
+            success: false,
+            message: error.message
+        })
+    }
+}
+
+export default { createComponie, Profile, listCompanies }

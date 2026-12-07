@@ -18,8 +18,10 @@ router.post("/register", userRegisterValidation,
  * @description - user login 
 */
 router.post("/login", userLoginValidation, userController.loginUser)
+router.post("/google-auth", userController.googleAuth)
 
 router.get("/profile", authMiddleware, userController.getUserProfile);
+router.patch("/account", authMiddleware, userController.updateUserAccount);
 router.get("/logout", authMiddleware, userController.logoutUser)
 
 router.patch("/update-profile", seekerMiddleware, userController.updateSeekerProfile);

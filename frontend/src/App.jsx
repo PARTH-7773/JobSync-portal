@@ -1,15 +1,13 @@
 import { Route, Routes } from "react-router-dom";
 import { Toaster } from "react-hot-toast";
 
-import "./App.css";
-import "./styling/style_ex.css";
-import "./styling/footer.css";
 import Home from "./pages/Home";
 import Login from "./pages/Login";
 import Register from "./pages/Register";
 import Jobs from "./pages/Jobs";
 import JobDetails from "./pages/JobDetails";
-import Profile from "./pages/profile";
+import Companies from "./pages/Companies";
+import Profile from "./pages/Profile";
 import PostJob from "./pages/PostJob";
 import UserProfileWrapper from "./pages/UserProfileWrapper";
 import MyApplications from "./pages/MyApplications";
@@ -28,17 +26,38 @@ function App() {
         <Route path="/signIn" element={<Login />} />
         <Route path="/signUp" element={<Register />} />
         <Route path="/browse-job" element={<Jobs />} />
-
-        {/* Protected routes */}
+        <Route path="/companies" element={<Companies />} />
         <Route path="/job-details/:id" element={<JobDetails />} />
+
+        {/* Authenticated User Routes */}
         <Route
           path="/profile"
           element={
-            <UserProfileWrapper>
+            <UserProfileWrapper requiredRole={null}>
               <Profile />
             </UserProfileWrapper>
           }
         />
+        <Route
+          path="/notification"
+          element={
+            <UserProfileWrapper requiredRole={null}>
+              <Notification />
+            </UserProfileWrapper>
+          }
+        />
+
+        {/* Seeker Routes */}
+        <Route
+          path="/my-applications"
+          element={
+            <UserProfileWrapper requiredRole="seeker">
+              <MyApplications />
+            </UserProfileWrapper>
+          }
+        />
+
+        {/* Employer Routes */}
         <Route
           path="/company-profile"
           element={
@@ -56,16 +75,6 @@ function App() {
           }
         />
         <Route
-          path="/my-applications"
-          element={
-            <UserProfileWrapper>
-              <MyApplications />
-            </UserProfileWrapper>
-          }
-        />
-
-        <Route path="/notification" element={<Notification />} />
-        <Route
           path="/employer-dashboard"
           element={
             <EmployerProfileWrapper>
@@ -73,7 +82,6 @@ function App() {
             </EmployerProfileWrapper>
           }
         />
-
         <Route
           path="/view-applications"
           element={

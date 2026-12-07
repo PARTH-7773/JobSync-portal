@@ -30,7 +30,7 @@ const userSchme = new mongoose.Schema({
     },
     password: {
         type: String,
-        required: [true, "Password is required for creating account"],
+        required: [function () { return !this.googleUid; }, "Password is required for creating account"],
         minlength: [6, "Password should contain more than 6 character"],
         select: false
     },
@@ -42,12 +42,26 @@ const userSchme = new mongoose.Schema({
     },
     phone: {
         type: String
+    },
+    avatar: {
+        type: String,
+        default: ""
+    },
+    authProviders: {
+        type: [String],
+        enum: ['local', 'google'],
+        default: ['local']
+    },
+    googleUid: {
+        type: String,
+        sparse: true
     }
 
 }, { timestamps: true })
 
 
 userSchme.methods.comparePassword = async function (password) {
+    if (!this.password) return false;
     return await bcrypt.compare(password, this.password);
 }
 

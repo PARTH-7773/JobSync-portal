@@ -1,304 +1,221 @@
 import { useState } from "react";
-import Hearder from "../components/Hearder";
-import { BriefcaseBusiness } from "lucide-react";
-
-import Jobs from "../hooks/jobs";
 import { Link, useNavigate } from "react-router-dom";
+import { ArrowLeft, BriefcaseBusiness } from "lucide-react";
+import Hearder from "../components/Hearder";
+import Footer from "../components/Footer";
+import JobsHook from "../hooks/jobs";
+
+const CATEGORIES = [
+  "technology",
+  "engineering",
+  "finance",
+  "marketing",
+  "healthcare",
+  "education",
+  "sales",
+];
 
 function PostJob() {
-  const { createJob, success, error } = Jobs();
+  const { createJob, error } = JobsHook();
   const [title, setTitle] = useState("");
-  const [jobType, setJobType] = useState("");
-  const [category, setCategory] = useState("");
+  const [jobType, setJobType] = useState("full-time");
+  const [category, setCategory] = useState("technology");
   const [location, setLocation] = useState("");
   const [salary, setSalary] = useState("");
   const [description, setDescription] = useState("");
   const [requirements, setRequirements] = useState("");
+  const [submitting, setSubmitting] = useState(false);
   const navigate = useNavigate();
 
   const handleSubmit = async (e) => {
     e.preventDefault();
-    const data = {
-      title,
-      description,
-      requirements,
-      location,
-      salary_range: salary,
+    setSubmitting(true);
+    const res = await createJob({
+      title: title.trim(),
+      description: description.trim(),
+      requirements: requirements.trim(),
+      location: location.trim(),
+      salary_range: salary.trim(),
       job_type: jobType,
       category: category.toLowerCase(),
-    };
+    });
+    setSubmitting(false);
 
-    // console.log(data);
-
-    const res = await createJob(data);
-    if (res.success) {
+    if (res?.success) {
       navigate("/employer-dashboard", { replace: true });
     }
   };
 
   return (
-    <>
+    <div className="min-h-screen flex flex-col bg-light-surface text-light-on-surface">
       <Hearder />
-      <div className="dashboard-container">
-        <div className="modern-card">
-          <div className="card-header-modern">
-            <h2 className="font-bold">
-              <BriefcaseBusiness strokeWidth={2.5} color="#667eea" />
-              {/* <i className="fas fa-briefcase" style={{ color: "#667eea" }}></i>{" "} */}
-              Post a New Job
-            </h2>
-            <Link to={'/employer-dashboard'} className="btn-secondary">
-              <i className="fas fa-arrow-left"></i> Back to Dashboard
-            </Link>
-          </div>
 
-          <div className="card-body-modern">
-            {/* <?php if ($error): ?> */}
-            {error ? (
-              <div className="alert alert-error">
-                <i className="fas fa-exclamation-circle"></i>
-                {/* <?php echo $error; ?> */}
-                {error}
-              </div>
-            ) : (
-              ""
-            )}
+      <main className="flex-1 max-w-3xl w-full mx-auto px-gutter-md sm:px-gutter-lg py-gutter-xl flex flex-col gap-gutter-lg">
+        <Link
+          to="/employer-dashboard"
+          className="inline-flex items-center gap-1.5 font-label text-label-md text-light-on-surface-variant hover:text-light-primary w-fit"
+        >
+          <ArrowLeft className="w-4 h-4" />
+          <span>Back to Dashboard</span>
+        </Link>
 
-            {/* <?php endif; ?> */}
+        <section className="bg-light-surface-container-lowest border border-light-outline-variant rounded-lg p-gutter-xl shadow-sm flex flex-col gap-gutter-lg">
+          <header className="flex items-center gap-gutter-md pb-gutter-md border-b border-light-outline-variant">
+            <div className="w-11 h-11 rounded bg-light-primary-container text-light-on-primary-container flex items-center justify-center shrink-0">
+              <BriefcaseBusiness className="w-5 h-5" />
+            </div>
+            <div>
+              <h1 className="font-headline text-headline-md text-light-on-surface">
+                Post a New Job
+              </h1>
+              <p className="font-body text-body-md text-light-on-surface-variant">
+                Publish a verified opening to start receiving candidate
+                applications.
+              </p>
+            </div>
+          </header>
 
-            {/* <?php if ($success): ?> */}
-            {success ? (
-              <div className="alert alert-success">
-                <i className="fas fa-check-circle"></i>
-                {/* <?php echo $success; ?> */}
-                {success}
-                <div style={{ marginTop: "10px" }}>
-                  <a
-                    href="employer-dashboard.php"
-                    style={{ textDecoration: "underline", fontWeight: 600 }}
-                  >
-                    View on Dashboard
-                  </a>
-                </div>
-              </div>
-            ) : (
-              ""
-            )}
+          {error && (
+            <div className="rounded border border-light-error/30 bg-light-error-container text-light-on-error-container px-4 py-3 font-body text-body-md">
+              {error}
+            </div>
+          )}
 
-            {/* <?php endif; ?> */}
-
-            <form onSubmit={(e) => handleSubmit(e)}>
-              <div className="form-row">
-                <div className="input-group">
-                  <label
-                    style={{
-                      fontWeight: 600,
-                      marginBottom: "5px",
-                      display: "block",
-                    }}
-                  >
-                    Job Title *
-                  </label>
-                  <div style={{ position: "relative" }}>
-                    <input
-                      type="text"
-                      name="title"
-                      placeholder="e.g. Senior Software Engineer"
-                      value={title}
-                      onChange={(e) => setTitle(e.target.value)}
-                      required
-                    />
-                    <i className="fas fa-heading"></i>
-                  </div>
-                </div>
-
-                <div className="input-group">
-                  <label
-                    style={{
-                      fontWeight: 600,
-                      marginBottom: "5px",
-                      display: "block",
-                    }}
-                  >
-                    Job Type *
-                  </label>
-                  <div style={{ position: "relative" }}>
-                    <select
-                      name="job_type"
-                      required
-                      value={jobType}
-                      onChange={(e) => setJobType(e.target.value)}
-                    >
-                      <option value="">Select Job type...</option>
-                      <option value="internship">Internship</option>
-                      <option value="full-time">Full-time</option>
-                      <option value="part-time">Part-time</option>
-                      <option value="contract">Contract</option>
-                    </select>
-                    <i className="fas fa-clock"></i>
-                  </div>
-                </div>
-              </div>
-
-              <div className="form-row">
-                <div className="input-group">
-                  <label
-                    style={{
-                      fontWeight: 600,
-                      marginBottom: "5px",
-                      display: "block",
-                    }}
-                  >
-                    Category *
-                  </label>
-                  <div style={{ position: "relative" }}>
-                    <select
-                      name="category"
-                      required
-                      value={category}
-                      onChange={(e) => setCategory(e.target.value)}
-                    >
-                      <option value="">Select Category...</option>
-                      <option value="Technology">Technology</option>
-                      <option value="Healthcare">Healthcare</option>
-                      <option value="Finance">Finance</option>
-                      <option value="Marketing">Marketing</option>
-                      <option value="Sales">Sales</option>
-                      <option value="Education">Education</option>
-                      <option value="Engineering">Engineering</option>
-                    </select>
-                    <i className="fas fa-folder"></i>
-                  </div>
-                </div>
-
-                <div className="input-group">
-                  <label
-                    style={{
-                      fontWeight: 600,
-                      marginBottom: "5px",
-                      display: "block",
-                    }}
-                  >
-                    Location *
-                  </label>
-                  <div style={{ position: "relative" }}>
-                    <input
-                      type="text"
-                      name="location"
-                      placeholder="e.g. New York, NY (or Remote)"
-                      value={location}
-                      onChange={(e) => setLocation(e.target.value)}
-                      required
-                    />
-                    <i className="fas fa-map-marker-alt"></i>
-                  </div>
-                </div>
-              </div>
-
-              <div className="input-group" style={{ maxWidth: "50%" }}>
-                <label
-                  style={{
-                    fontWeight: 600,
-                    marginBottom: "5px",
-                    display: "block",
-                  }}
-                >
-                  Salary Range
-                </label>
-                <div style={{ position: "relative" }}>
-                  <input
-                    type="text"
-                    name="salary_range"
-                    placeholder="e.g. $60k - $80k / year"
-                    value={salary}
-                    onChange={(e) => setSalary(e.target.value)}
-                  />
-                  <i className="fas fa-dollar-sign"></i>
-                </div>
-                <small className="helper-text">Optional but recommended</small>
-              </div>
-
-              <hr
-                style={{
-                  border: 0,
-                  borderTop: "1px solid #eee",
-                  margin: "2rem 0",
-                }}
+          <form onSubmit={handleSubmit} className="flex flex-col gap-gutter-md">
+            <label className="flex flex-col gap-gutter-xs">
+              <span className="font-label text-label-md text-light-on-surface">
+                Job Title *
+              </span>
+              <input
+                type="text"
+                required
+                minLength={5}
+                value={title}
+                onChange={(e) => setTitle(e.target.value)}
+                placeholder="e.g. Senior Frontend Engineer"
+                className="w-full rounded border border-light-outline-variant bg-light-surface-container-lowest px-3 py-2.5 font-body text-body-md text-light-on-surface focus:border-light-primary focus:ring-2 focus:ring-light-primary-container focus:outline-none"
               />
+            </label>
 
-              <div className="">
-                <label
-                  style={{
-                    fontWeight: 600,
-                    marginBottom: "10px",
-                    display: "block",
-                  }}
-                >
-                  Job Description *
-                </label>
-                <textarea
-                  name="description"
-                  rows="6"
-                  placeholder="Describe the role, responsibilities, and company culture..."
-                  value={description}
-                  onChange={(e) => setDescription(e.target.value)}
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-gutter-md">
+              <label className="flex flex-col gap-gutter-xs">
+                <span className="font-label text-label-md text-light-on-surface">
+                  Job Type *
+                </span>
+                <select
                   required
-                  style={{
-                    width: "100%",
-                    padding: "15px",
-                    border: "2px solid #ccc",
-                    borderRadius: "8px",
-                  }}
-                ></textarea>
-              </div>
-
-              <div className="" style={{ marginTop: "1.5rem" }}>
-                <label
-                  style={{
-                    fontWeight: 600,
-                    marginBottom: "10px",
-                    display: "block",
-                  }}
+                  value={jobType}
+                  onChange={(e) => setJobType(e.target.value)}
+                  className="w-full rounded border border-light-outline-variant bg-light-surface-container-lowest px-3 py-2.5 font-body text-body-md text-light-on-surface focus:border-light-primary focus:outline-none"
                 >
-                  Requirements
-                </label>
-                <textarea
-                  name="requirements"
-                  rows="6"
-                  placeholder="List skills, education, and experience needed..."
-                  value={requirements}
-                  onChange={(e) => setRequirements(e.target.value)}
-                  style={{
-                    width: "100%",
-                    padding: "15px",
-                    border: "2px solid #ccc",
-                    borderRadius: "8px",
-                  }}
-                ></textarea>
-              </div>
+                  <option value="full-time">Full-time</option>
+                  <option value="part-time">Part-time</option>
+                  <option value="contract">Contract</option>
+                  <option value="internship">Internship</option>
+                </select>
+              </label>
 
-              <div style={{ marginTop: "2rem", textAlign: "right" }}>
-                <button
-                  type="submit"
-                  className="btn-primary"
-                  style={{
-                    padding: "12px 30px",
-                    fontSize: "1rem",
-                    borderRadius: "8px",
-                  }}
+              <label className="flex flex-col gap-gutter-xs">
+                <span className="font-label text-label-md text-light-on-surface">
+                  Category *
+                </span>
+                <select
+                  required
+                  value={category}
+                  onChange={(e) => setCategory(e.target.value)}
+                  className="w-full rounded border border-light-outline-variant bg-light-surface-container-lowest px-3 py-2.5 font-body text-body-md text-light-on-surface capitalize focus:border-light-primary focus:outline-none"
                 >
-                  <i
-                    className="fas fa-paper-plane"
-                    style={{ marginRight: "8px" }}
-                  ></i>{" "}
-                  Publish Job
-                </button>
-              </div>
-            </form>
-          </div>
-        </div>
-      </div>
-    </>
+                  {CATEGORIES.map((cat) => (
+                    <option key={cat} value={cat} className="capitalize">
+                      {cat}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-gutter-md">
+              <label className="flex flex-col gap-gutter-xs">
+                <span className="font-label text-label-md text-light-on-surface">
+                  Location *
+                </span>
+                <input
+                  type="text"
+                  required
+                  minLength={3}
+                  value={location}
+                  onChange={(e) => setLocation(e.target.value)}
+                  placeholder="San Francisco, CA · Hybrid or Remote"
+                  className="w-full rounded border border-light-outline-variant bg-light-surface-container-lowest px-3 py-2.5 font-body text-body-md text-light-on-surface focus:border-light-primary focus:ring-2 focus:ring-light-primary-container focus:outline-none"
+                />
+              </label>
+
+              <label className="flex flex-col gap-gutter-xs">
+                <span className="font-label text-label-md text-light-on-surface">
+                  Salary Range *
+                </span>
+                <input
+                  type="text"
+                  required
+                  value={salary}
+                  onChange={(e) => setSalary(e.target.value)}
+                  placeholder="e.g. $120k - $150k / yr"
+                  className="w-full rounded border border-light-outline-variant bg-light-surface-container-lowest px-3 py-2.5 font-body text-body-md text-light-on-surface focus:border-light-primary focus:ring-2 focus:ring-light-primary-container focus:outline-none"
+                />
+              </label>
+            </div>
+
+            <label className="flex flex-col gap-gutter-xs">
+              <span className="font-label text-label-md text-light-on-surface">
+                Job Description *
+              </span>
+              <textarea
+                rows={5}
+                required
+                minLength={10}
+                value={description}
+                onChange={(e) => setDescription(e.target.value)}
+                placeholder="Describe the role, team, and key responsibilities..."
+                className="w-full rounded border border-light-outline-variant bg-light-surface-container-lowest p-3 font-body text-body-md text-light-on-surface focus:border-light-primary focus:ring-2 focus:ring-light-primary-container focus:outline-none"
+              />
+            </label>
+
+            <label className="flex flex-col gap-gutter-xs">
+              <span className="font-label text-label-md text-light-on-surface">
+                Requirements &amp; Qualifications *
+              </span>
+              <textarea
+                rows={4}
+                required
+                minLength={10}
+                value={requirements}
+                onChange={(e) => setRequirements(e.target.value)}
+                placeholder="List required experience, technical stack, or qualifications..."
+                className="w-full rounded border border-light-outline-variant bg-light-surface-container-lowest p-3 font-body text-body-md text-light-on-surface focus:border-light-primary focus:ring-2 focus:ring-light-primary-container focus:outline-none"
+              />
+            </label>
+
+            <div className="flex items-center justify-end gap-gutter-sm pt-gutter-md border-t border-light-outline-variant">
+              <Link
+                to="/employer-dashboard"
+                className="px-gutter-md py-2.5 rounded border border-light-outline-variant text-light-on-surface font-headline text-label-lg hover:bg-light-surface-container-low"
+              >
+                Cancel
+              </Link>
+              <button
+                type="submit"
+                disabled={submitting}
+                className="px-gutter-lg py-2.5 rounded bg-light-primary text-light-on-primary font-headline text-label-lg hover:bg-brand-indigo-hover transition-colors disabled:opacity-60 cursor-pointer"
+              >
+                {submitting ? "Publishing..." : "Publish Job"}
+              </button>
+            </div>
+          </form>
+        </section>
+      </main>
+
+      <Footer />
+    </div>
   );
 }
 

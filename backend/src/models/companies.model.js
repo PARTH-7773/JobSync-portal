@@ -19,7 +19,7 @@ const companiesSchema = new mongoose.Schema({
     industry: {
         type: String,
         required: [true, 'Company industry is required'],
-        enum: ['technology', 'healthcare', 'finance', 'eduction', 'manufacturing', 'retail', 'other','marketing']
+        enum: ['technology', 'healthcare', 'finance', 'education', 'eduction', 'manufacturing', 'retail', 'other', 'marketing', 'engineering']
     },
     website: {
         type: String,

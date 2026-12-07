@@ -1,619 +1,427 @@
-// import "../styling/style_ex.css";
+import { useContext, useEffect, useState } from "react";
 import { Link, useParams } from "react-router-dom";
-import Hearder from "../components/Hearder";
-import { useContext, useState } from "react";
-import { JobdataContext } from "../context/JobContext";
 import {
-  RiAndroidLine,
-  RiLinkedinFill,
-  RiTwitterXFill,
-  RiWhatsappLine,
-} from "@remixicon/react";
+  ArrowLeft,
+  BadgeCheck,
+  Bookmark,
+  Calendar,
+  CheckCircle2,
+  Clock,
+  ExternalLink,
+  MapPin,
+  Wallet,
+} from "lucide-react";
+import Hearder from "../components/Hearder";
 import Footer from "../components/Footer";
 import { UserDataContext } from "../context/UserContext";
-import { formatDate } from "../utils/utils";
-import Jobs from "../hooks/jobs";
+import JobsHook from "../hooks/jobs";
 import api from "../lib/api";
+import { formatRelativeDate, getInitials } from "../utils/utils";
 
 function JobDetails() {
   const { id } = useParams();
-  const [success, setSuccess] = useState(false);
-  const [error, setError] = useState(false);
-  const [alreadyApply, setAlreadyApplied] = useState(false);
-  const [cover_letter, setCover_letter] = useState("");
-  const { applyJob } = Jobs();
-
-  const { jobs, loadingJobs } = useContext(JobdataContext);
   const { user } = useContext(UserDataContext);
+  const { getJobById, applyJob } = JobsHook();
 
-  if (loadingJobs) {
-    return (
-      <>
-        <Hearder />
-        <div className="h-screen flex justify-center items-center text-xl font-bold">
-          Loading Job details...
-        </div>
-      </>
-    );
-  }
-  const job = jobs.find((j) => j._id === id);
-  if (!job) {
-    return (
-      <>
-        <div className="flex h-screen justify-center items-center text-red-500 text-xl font-bold">
-          Job not found!
-        </div>
-      </>
-    );
-  }
+  const [job, setJob] = useState(null);
+  const [loading, setLoading] = useState(true);
+  const [alreadyApplied, setAlreadyApplied] = useState(false);
+  const [coverLetter, setCoverLetter] = useState("");
+  const [submitting, setSubmitting] = useState(false);
+  const [saved, setSaved] = useState(false);
+
+  useEffect(() => {
+    const controller = new AbortController();
+    let active = true;
+
+    const loadJob = async () => {
+      setLoading(true);
+      try {
+        const fetched = await getJobById(id, controller.signal);
+        if (active) setJob(fetched);
+      } catch {
+        if (active && !controller.signal.aborted) setJob(null);
+      } finally {
+        if (active && !controller.signal.aborted) setLoading(false);
+      }
+    };
+
+    loadJob();
+    return () => {
+      active = false;
+      controller.abort();
+    };
+  }, [id, getJobById]);
+
+  useEffect(() => {
+    if (!user || user.role !== "seeker" || !id) return;
+    const controller = new AbortController();
+    let active = true;
+
+    api
+      .get(`/api/v1/application/me-applied/${id}`, {
+        signal: controller.signal,
+      })
+      .then(({ data }) => {
+        if (active && data?.success) {
+          setAlreadyApplied(true);
+        }
+      })
+      .catch(() => {});
+
+    return () => {
+      active = false;
+      controller.abort();
+    };
+  }, [id, user]);
 
   const handleApplication = async (e) => {
     e.preventDefault();
-    const data = {
+    if (!job || submitting) return;
+    setSubmitting(true);
+    const res = await applyJob({
       job_id: job._id,
-      cover_letter,
-    };
-    await applyJob(data);
-    await alreadyApplied();
+      cover_letter: coverLetter,
+    });
+    if (res?.success) {
+      setAlreadyApplied(true);
+    }
+    setSubmitting(false);
   };
 
-  const alreadyApplied = async () => {
-    try {
-      const { data } = await api.get(
-        `/api/v1/application/me-applied/${job._id}`
-      );
-      // console.log(data);
-      if (data.success) {
-        setSuccess(true);
-      }
-    } catch (error) {
-      console.log(error.response);
-    }
-  };
-  alreadyApplied();
+  if (loading) {
+    return (
+      <div className="min-h-screen flex flex-col bg-light-surface">
+        <Hearder />
+        <main className="flex-1 max-w-7xl w-full mx-auto px-gutter-md sm:px-gutter-lg py-gutter-xl">
+          <div className="h-80 rounded-lg border border-light-outline-variant bg-light-surface-container-lowest animate-pulse" />
+        </main>
+        <Footer />
+      </div>
+    );
+  }
+
+  if (!job) {
+    return (
+      <div className="min-h-screen flex flex-col bg-light-surface">
+        <Hearder />
+        <main className="flex-1 max-w-3xl w-full mx-auto px-gutter-md py-gutter-xl flex flex-col items-center justify-center text-center gap-gutter-md">
+          <h1 className="font-headline text-headline-lg text-light-on-surface">
+            Job not found
+          </h1>
+          <p className="font-body text-body-md text-light-on-surface-variant">
+            This role may have been closed or removed by the hiring team.
+          </p>
+          <Link
+            to="/browse-job"
+            className="inline-flex items-center gap-2 px-gutter-lg py-2.5 rounded bg-light-primary text-light-on-primary font-headline text-label-lg"
+          >
+            <ArrowLeft className="w-4 h-4" />
+            Back to Browse Jobs
+          </Link>
+        </main>
+        <Footer />
+      </div>
+    );
+  }
+
+  const company = job.company_detail || {};
+  const companyName = company.company_name || "Hiring Team";
+  const requirementLines = (job.requirements || "")
+    .split(/\r?\n/)
+    .map((line) => line.trim())
+    .filter(Boolean);
+
   return (
-    <div>
+    <div className="min-h-screen flex flex-col bg-light-surface text-light-on-surface">
       <Hearder />
 
-      <section style={{ padding: "3rem 0" }}>
-        <div className="container">
-          <div
-            style={{
-              background: "white",
-              padding: "2rem",
-              borderRadius: "10px",
-              boxShadow: "0 2px 10px rgba(0,0,0,0.1)",
-            }}
+      <main className="flex-1 max-w-7xl w-full mx-auto px-gutter-md sm:px-gutter-lg py-gutter-xl flex flex-col gap-gutter-lg">
+        <div>
+          <Link
+            to="/browse-job"
+            className="inline-flex items-center gap-1.5 font-label text-label-lg text-light-on-surface-variant hover:text-light-primary transition-colors duration-state-change"
           >
-            <div className="job-header">
-              <h1 className="sm:text-3xl text-2xl font-bold">
-                {/* <?php echo htmlspecialchars($job['title']), ?> */}
-                {job.title}
-              </h1>
-              <span className="job-type">
-                {/* <?php echo htmlspecialchars($job['job_type']), ?> */}
-                {job.job_type}
-              </span>
-            </div>
+            <ArrowLeft className="w-4 h-4" />
+            <span>Back to Browse Jobs</span>
+          </Link>
+        </div>
 
-            <div style={{ margin: "0rem 0" }}>
-              <h2
-                style={{ color: "#3498db", marginBottom: "1rem" }}
-                className="text-md "
-              >
-                <a
-                  href="company.php?id=<?php echo $job['company_id'], ?>"
-                  style={{ textDecoration: "underline" }}
-                  className="hover"
-                >
-                  {/* <?php echo htmlspecialchars($job['company_name']), ?> */}
-                  {job?.company_detail?.company_name}
-                </a>
-              </h2>
-              <div className="job-details">
-                <span>
-                  📍
-                  {/* <?php echo htmlspecialchars($job['location']), ?> */}
-                  {job.location}
-                </span>
-                <span>
-                  💰
-                  {/* <?php echo htmlspecialchars($job['salary_range']), ?> */}
-                  {job.salary_range}
-                </span>
-                <span>
-                  📂
-                  {/* <?php echo htmlspecialchars($job['category']), ?> */}
-                  {job.category}
-                </span>
-                <span>
-                  📅 Posted:
-                  {/* <?php echo date('M d, Y', strtotime($job['posted_date'])), ?> */}
-                  {" " + formatDate(job.createdAt)}
-                  {/* {" " + job.createdAt} */}
-                </span>
-              </div>
-            </div>
-
-            <hr style={{ margin: "2rem 0" }} />
-
-            <div style={{ marginBottom: "2rem" }}>
-              <h3 className="font-bold sm:text-lg">Job Description</h3>
-              <p style={{ lineHeight: 1.8, color: "#555" }}>
-                {/* <?php echo nl2br(htmlspecialchars($job['description'])), ?> */}
-                {job?.description}
-              </p>
-            </div>
-
-            {/* <?php if ($job['requirements']): ?> */}
-            <div style={{ marginBottom: "2rem" }}>
-              <h3 className="font-bold sm:text-lg">Requirements</h3>
-              <p style={{ lineHeight: 1.8, color: "#555" }}>
-                {/* <?php echo nl2br(htmlspecialchars($job['requirements'])), ?> */}
-                {job.requirements}
-              </p>
-            </div>
-            {/* <?php endif, ?> */}
-
-            <div style={{ marginBottom: "2rem" }}>
-              <h3 className="font-bold sm:text-lg">About Company</h3>
-              <p style={{ lineHeight: 1.8, color: "#555" }}>
-                {/* <?php echo nl2br(htmlspecialchars($job['company_description'] ?? 'No description available.')), ?> */}
-                {job.company_detail.description}
-              </p>
-              {/* <?php if ($job['industry']): ?> */}
-              <p>
-                <strong className="sm:text-lg">Industry:</strong>
-                {" " + job.company_detail.industry}
-                {/* <?php echo htmlspecialchars($job['industry']), ?> */}
-              </p>
-              {/* <?php endif, ?>
-                    <?php if ($job['website']): ?> */}
-              <p>
-                <strong className="sm:text-lg">Website:</strong>
-                <a href={job.company_detail.website} target="_blank">
-                  {" " + job.company_detail.website}
-                  {/* <?php echo htmlspecialchars($job['website']), ?> */}
-                </a>
-              </p>
-              {/* <?php endif, ?> */}
-            </div>
-
-            {/* <?php if (isLoggedIn() && isJobSeeker()): ?> */}
-            {user ? (
-              <>
-                <hr style={{ margin: "2rem 0" }} />
-                {/* <?php if ($error): ?> */}
-                {error ? (
-                  <div className="error">{/* <?php echo $error, ?> */} </div>
-                ) : (
-                  ""
-                )}
-                {/* <?php endif, ?> */}
-                {/* <?php if ($success): ?> */}
-                {success && (
-                  <div className="success">
-                    {/* <?php echo $success, ?> */}You have already applied for
-                    this job !
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-gutter-lg items-start">
+          {/* Left Main Role Detail */}
+          <section className="lg:col-span-8 bg-light-surface-container-lowest border border-light-outline-variant rounded-lg p-gutter-xl shadow-sm flex flex-col gap-gutter-xl">
+            <header className="flex flex-col gap-gutter-md pb-gutter-lg border-b border-light-outline-variant">
+              <div className="flex flex-wrap items-start justify-between gap-gutter-md">
+                <div className="flex items-start gap-gutter-md">
+                  <div className="w-14 h-14 rounded-md bg-light-primary-container text-light-on-primary-container flex items-center justify-center font-headline text-headline-sm shrink-0">
+                    {getInitials(companyName)}
                   </div>
-                )}
-                {/* <?php else: ?> */}
-                {user.role === "seeker" ? (
-                  <div
-                    className="form-container"
-                    style={{ margin: 0, boxShadow: "none" }}
-                  >
-                    <strong
-                      style={{
-                        display: `${success ? "none" : "block"}`,
-                      }}
-                      className="sm:text-lg"
-                    >
-                      Apply for this Position
-                    </strong>
-                    <form
-                      style={{
-                        display: `${success ? "none" : "block"}`,
-                      }}
-                      onSubmit={(e) => handleApplication(e)}
-                    >
-                      <div className="">
-                        <div className="font-normal text-lg">
-                          <label>Cover Letter:</label>
-                        </div>
-                        <textarea
-                          name="cover_letter"
-                          rows="6"
-                          placeholder="Tell us why you're a great fit for this role..."
-                          required
-                          value={cover_letter}
-                          onChange={(e) => setCover_letter(e.target.value)}
-                          // className="w-1/2"
-                          style={{
-                            //   minWidth: "100%",
-                            padding: "1rem",
-                            // border: "2px solid #e5e7e9",
-                            // borderRadius: "1rem",
-                            // fontSize: "1rem",
-                            //   background: "#f8fbff",
-                            margin: "1rem 0",
-                          }}
-                          className="w-full border-[#e5e7e9] border-2 rounded-xl text-[1.1rem] bg-[#f8fbff]  md:w-[55%]"
-                        ></textarea>
-                      </div>
-                      <div className="flex justify-center items-center text-center md:justify-start">
-                        <button
-                          type="submit"
-                          className="btn-primary text-[.9rem] h-12 w-60 sm:text-[1.1rem] sm:w-65"
-                        >
-                          Submit Application
-                        </button>
-                      </div>
-                    </form>
-                    <div
-                      className="form-container"
-                      style={{ margin: 0, boxShadow: "none" }}
-                    >
-                      <div
-                        style={{
-                          marginTop: "2rem",
-                          paddingTop: "1.5rem",
-                          borderTop: "1px solid #2222",
-                        }}
+                  <div className="flex flex-col gap-gutter-xs">
+                    <div className="flex flex-wrap items-center gap-gutter-sm">
+                      <h1 className="font-headline text-headline-lg text-light-on-surface">
+                        {job.title}
+                      </h1>
+                      <span
+                        role="status"
+                        className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-light-secondary-container text-light-on-secondary-container font-label text-label-sm"
                       >
-                        <p
-                          style={{
-                            fontWeight: 600,
-                            color: "#2c3e50",
-                            marginBottom: "1rem",
-                          }}
-                          className="text-center md:text-start"
-                        >
-                          Share this job:
-                        </p>
-
-                        <div
-                          style={{
-                            display: "flex",
-                            gap: "10px",
-                            marginBottom: "1rem",
-                          }}
-                          className="flex justify-center md:justify-start "
-                        >
-                          <a
-                            href="https://wa.me/?text=<?php echo $share_text . ' ' . $share_link, ?>"
-                            target="_blank"
-                            style={{
-                              background: "#25D366",
-                              color: "white",
-                              width: "40px",
-                              height: "40px",
-                              borderRadius: "50%",
-                              display: "flex",
-                              alignItems: "center",
-                              justifyContent: "center",
-                              fontSize: "1.2rem",
-                              transition: "transform 0.2s",
-                            }}
-                          >
-                            {/* <i className="fab fa-whatsapp"></i> */}
-                            <RiWhatsappLine />
-                          </a>
-
-                          <a
-                            href="https://www.linkedin.com/sharing/share-offsite/?url=<?php echo $share_link, ?>"
-                            target="_blank"
-                            style={{
-                              background: "#0077b5",
-                              color: "white",
-                              width: "40px",
-                              height: "40px",
-                              borderRadius: "50%",
-                              display: "flex",
-                              alignItems: "center",
-                              justifyContent: "center",
-                              fontSize: "1.2rem",
-                              transition: "transform 0.2s",
-                            }}
-                          >
-                            {/* <i className="fab fa-linkedin-in"></i> */}
-                            <RiLinkedinFill />
-                          </a>
-
-                          <a
-                            href="https://twitter.com/intent/tweet?text=<?php echo $share_text, ?>&url=<?php echo $share_link, ?>"
-                            target="_blank"
-                            style={{
-                              background: "#000",
-                              color: "white",
-                              width: "40px",
-                              height: " 40px",
-                              borderRadius: "50%",
-                              display: "flex",
-                              alignItems: "center",
-                              justifyContent: "center",
-                              fontSize: "1rem",
-                              transition: "transform 0.2s",
-                            }}
-                          >
-                            {/* <i className="fab fa-twitter"></i> */}
-                            <RiTwitterXFill />
-                          </a>
-
-                          <a
-                            href="mailto:?subject=Job Opportunity: <?php echo htmlspecialchars($job['title']), ?>&body=<?php echo $share_text . ' ' . $share_link, ?>"
-                            style={{
-                              background: "#ea4335",
-                              color: "white",
-                              width: "40px",
-                              height: "40px",
-                              borderRadius: "50%",
-                              display: "flex",
-                              alignItems: "center",
-                              justifyContent: "center",
-                              fontSize: "1rem",
-                              transition: "transform 0.2s",
-                            }}
-                          >
-                            <i className="fas fa-envelope"></i>
-                            <RiAndroidLine />
-                          </a>
-                        </div>
-                      </div>
+                        <BadgeCheck className="w-3.5 h-3.5" />
+                        <span>Verified Employer</span>
+                      </span>
                     </div>
-                  </div>
-                ) : (
-                  <div
-                    className="form-container"
-                    style={{ margin: 0, boxShadow: "none" }}
-                  >
-                    <div
-                      style={{
-                        marginTop: "-2rem",
-                        paddingTop: "1.5rem",
-                        // borderTop: "1px solid #2222",
-                      }}
-                    >
-                      <p
-                        style={{
-                          fontWeight: 600,
-                          color: "#2c3e50",
-                          marginBottom: "1rem",
-                        }}
-                        className="text-center md:text-start"
-                      >
-                        Share this job:
-                      </p>
-
-                      <div
-                        style={{
-                          display: "flex",
-                          gap: "10px",
-                          marginBottom: "1rem",
-                        }}
-                        className="flex justify-center md:justify-start "
-                      >
-                        <a
-                          href="https://wa.me/?text=<?php echo $share_text . ' ' . $share_link, ?>"
-                          target="_blank"
-                          style={{
-                            background: "#25D366",
-                            color: "white",
-                            width: "40px",
-                            height: "40px",
-                            borderRadius: "50%",
-                            display: "flex",
-                            alignItems: "center",
-                            justifyContent: "center",
-                            fontSize: "1.2rem",
-                            transition: "transform 0.2s",
-                          }}
-                        >
-                          {/* <i className="fab fa-whatsapp"></i> */}
-                          <RiWhatsappLine />
-                        </a>
-
-                        <a
-                          href="https://www.linkedin.com/sharing/share-offsite/?url=<?php echo $share_link, ?>"
-                          target="_blank"
-                          style={{
-                            background: "#0077b5",
-                            color: "white",
-                            width: "40px",
-                            height: "40px",
-                            borderRadius: "50%",
-                            display: "flex",
-                            alignItems: "center",
-                            justifyContent: "center",
-                            fontSize: "1.2rem",
-                            transition: "transform 0.2s",
-                          }}
-                        >
-                          {/* <i className="fab fa-linkedin-in"></i> */}
-                          <RiLinkedinFill />
-                        </a>
-
-                        <a
-                          href="https://twitter.com/intent/tweet?text=<?php echo $share_text, ?>&url=<?php echo $share_link, ?>"
-                          target="_blank"
-                          style={{
-                            background: "#000",
-                            color: "white",
-                            width: "40px",
-                            height: " 40px",
-                            borderRadius: "50%",
-                            display: "flex",
-                            alignItems: "center",
-                            justifyContent: "center",
-                            fontSize: "1rem",
-                            transition: "transform 0.2s",
-                          }}
-                        >
-                          {/* <i className="fab fa-twitter"></i> */}
-                          <RiTwitterXFill />
-                        </a>
-
-                        <a
-                          href="mailto:?subject=Job Opportunity: <?php echo htmlspecialchars($job['title']), ?>&body=<?php echo $share_text . ' ' . $share_link, ?>"
-                          style={{
-                            background: "#ea4335",
-                            color: "white",
-                            width: "40px",
-                            height: "40px",
-                            borderRadius: "50%",
-                            display: "flex",
-                            alignItems: "center",
-                            justifyContent: "center",
-                            fontSize: "1rem",
-                            transition: "transform 0.2s",
-                          }}
-                        >
-                          <i className="fas fa-envelope"></i>
-                          <RiAndroidLine />
-                        </a>
-                      </div>
-                    </div>
-                  </div>
-                )}
-              </>
-            ) : (
-              // {/* <?php endif, ?>
-              //     <?php elseif (!isLoggedIn()): ?> */}
-              <>
-                <hr style={{ margin: "2rem 0" }} />
-                <p
-                  style={{
-                    textAlign: "center",
-                    padding: "2rem",
-                    background: "#f8f9fa",
-                    borderRadius: "5px",
-                  }}
-                >
-                  <Link
-                    to={"/signIn"}
-                    className="btn-primary text-sm text-center relative"
-                  >
-                    Login to Apply
-                  </Link>
-                </p>
-
-                <div
-                  className="form-container"
-                  style={{ margin: 0, boxShadow: "none" }}
-                >
-                  <div
-                    style={{
-                      marginTop: "2rem",
-                      paddingTop: "1.5rem",
-                      // borderTop: "1px solid #2222",
-                    }}
-                  >
-                    <p
-                      style={{
-                        fontWeight: 600,
-                        color: "#2c3e50",
-                        marginBottom: "1rem",
-                      }}
-                      className="text-center md:text-start"
-                    >
-                      Share this job:
+                    <p className="font-body text-body-lg text-light-on-surface-variant">
+                      {companyName} · {job.location}
                     </p>
-
-                    <div
-                      style={{
-                        display: "flex",
-                        gap: "10px",
-                        marginBottom: "1rem",
-                      }}
-                      className="flex justify-center md:justify-start "
-                    >
-                      <a
-                        href="https://wa.me/?text=<?php echo $share_text . ' ' . $share_link, ?>"
-                        target="_blank"
-                        style={{
-                          background: "#25D366",
-                          color: "white",
-                          width: "40px",
-                          height: "40px",
-                          borderRadius: "50%",
-                          display: "flex",
-                          alignItems: "center",
-                          justifyContent: "center",
-                          fontSize: "1.2rem",
-                          transition: "transform 0.2s",
-                        }}
-                      >
-                        {/* <i className="fab fa-whatsapp"></i> */}
-                        <RiWhatsappLine />
-                      </a>
-
-                      <a
-                        href="https://www.linkedin.com/sharing/share-offsite/?url=<?php echo $share_link, ?>"
-                        target="_blank"
-                        style={{
-                          background: "#0077b5",
-                          color: "white",
-                          width: "40px",
-                          height: "40px",
-                          borderRadius: "50%",
-                          display: "flex",
-                          alignItems: "center",
-                          justifyContent: "center",
-                          fontSize: "1.2rem",
-                          transition: "transform 0.2s",
-                        }}
-                      >
-                        {/* <i className="fab fa-linkedin-in"></i> */}
-                        <RiLinkedinFill />
-                      </a>
-
-                      <a
-                        href="https://twitter.com/intent/tweet?text=<?php echo $share_text, ?>&url=<?php echo $share_link, ?>"
-                        target="_blank"
-                        style={{
-                          background: "#000",
-                          color: "white",
-                          width: "40px",
-                          height: " 40px",
-                          borderRadius: "50%",
-                          display: "flex",
-                          alignItems: "center",
-                          justifyContent: "center",
-                          fontSize: "1rem",
-                          transition: "transform 0.2s",
-                        }}
-                      >
-                        {/* <i className="fab fa-twitter"></i> */}
-                        <RiTwitterXFill />
-                      </a>
-
-                      <a
-                        href="mailto:?subject=Job Opportunity: <?php echo htmlspecialchars($job['title']), ?>&body=<?php echo $share_text . ' ' . $share_link, ?>"
-                        style={{
-                          background: "#ea4335",
-                          color: "white",
-                          width: "40px",
-                          height: "40px",
-                          borderRadius: "50%",
-                          display: "flex",
-                          alignItems: "center",
-                          justifyContent: "center",
-                          fontSize: "1rem",
-                          transition: "transform 0.2s",
-                        }}
-                      >
-                        <i className="fas fa-envelope"></i>
-                        <RiAndroidLine />
-                      </a>
-                    </div>
                   </div>
                 </div>
-              </>
+              </div>
+
+              <div className="flex flex-wrap items-center gap-gutter-lg pt-gutter-xs">
+                <div className="flex items-center gap-1.5 text-light-on-surface">
+                  <Wallet className="w-4 h-4 text-light-outline" />
+                  <span className="font-mono text-mono-sm tabular-nums">
+                    {job.salary_range}
+                  </span>
+                </div>
+                <div className="flex items-center gap-1.5 text-light-on-surface-variant">
+                  <Clock className="w-4 h-4 text-light-outline" />
+                  <span className="font-body text-body-md capitalize">
+                    {job.job_type}
+                  </span>
+                </div>
+                <div className="flex items-center gap-1.5 text-light-on-surface-variant">
+                  <MapPin className="w-4 h-4 text-light-outline" />
+                  <span className="font-body text-body-md">{job.location}</span>
+                </div>
+                <div className="flex items-center gap-1.5 text-light-on-surface-variant">
+                  <Calendar className="w-4 h-4 text-light-outline" />
+                  <span className="font-body text-body-md">
+                    Posted {formatRelativeDate(job.createdAt || job.posted_date)}
+                  </span>
+                </div>
+              </div>
+            </header>
+
+            {alreadyApplied && (
+              <div
+                role="status"
+                className="rounded-md border border-brand-emerald bg-light-secondary-container p-gutter-md flex items-start gap-gutter-sm"
+              >
+                <CheckCircle2 className="w-5 h-5 text-light-on-secondary-container shrink-0 mt-0.5" />
+                <div className="flex flex-col gap-gutter-xs">
+                  <h2 className="font-headline text-title-md text-light-on-secondary-container">
+                    Application Submitted
+                  </h2>
+                  <p className="font-body text-body-md text-light-on-secondary-container">
+                    Your profile and cover letter were sent to {companyName}. Track
+                    status updates anytime in{" "}
+                    <Link
+                      to="/my-applications"
+                      className="underline font-semibold"
+                    >
+                      My Applications
+                    </Link>
+                    .
+                  </p>
+                </div>
+              </div>
             )}
-            {/* <?php endif, ?> */}
-          </div>
+
+            <section className="flex flex-col gap-gutter-sm">
+              <h2 className="font-headline text-headline-sm text-light-on-surface">
+                Role Summary
+              </h2>
+              <p className="font-body text-body-lg text-light-on-surface-variant max-w-prose whitespace-pre-line">
+                {job.description}
+              </p>
+            </section>
+
+            <section className="flex flex-col gap-gutter-sm">
+              <h2 className="font-headline text-headline-sm text-light-on-surface">
+                Skills &amp; Requirements
+              </h2>
+              {requirementLines.length > 1 ? (
+                <ul className="flex flex-col gap-gutter-sm list-disc pl-5 text-light-on-surface-variant font-body text-body-md max-w-prose">
+                  {requirementLines.map((line, i) => (
+                    <li key={i}>{line.replace(/^[-•*]\s*/, "")}</li>
+                  ))}
+                </ul>
+              ) : (
+                <p className="font-body text-body-md text-light-on-surface-variant max-w-prose whitespace-pre-line">
+                  {job.requirements}
+                </p>
+              )}
+              <div className="flex flex-wrap items-center gap-gutter-xs pt-gutter-xs">
+                <span className="px-3 py-1 rounded-full bg-light-surface-container-low text-light-on-surface font-label text-label-md capitalize">
+                  {job.category === "eduction"
+                    ? "education"
+                    : job.category === "headlthcare"
+                    ? "healthcare"
+                    : job.category}
+                </span>
+                <span className="px-3 py-1 rounded-full bg-light-surface-container-low text-light-on-surface font-label text-label-md capitalize">
+                  {job.job_type}
+                </span>
+              </div>
+            </section>
+          </section>
+
+          {/* Right Apply CTA & Company Snapshot */}
+          <aside className="lg:col-span-4 flex flex-col gap-gutter-lg lg:sticky lg:top-24">
+            <div className="bg-light-surface-container-lowest border border-light-outline-variant rounded-md p-gutter-lg shadow-sm flex flex-col gap-gutter-md">
+              <h2 className="font-headline text-title-md text-light-on-surface">
+                {alreadyApplied ? "Application Status" : "Ready to apply?"}
+              </h2>
+
+              {!user ? (
+                <>
+                  <p className="font-body text-body-md text-light-on-surface-variant">
+                    Sign in as a Job Seeker to submit your application and track
+                    responses in real time.
+                  </p>
+                  <Link
+                    to="/signIn"
+                    className="w-full inline-flex items-center justify-center px-gutter-lg py-3 rounded bg-light-primary text-light-on-primary font-headline text-label-lg shadow-sm hover:bg-brand-indigo-hover transition-colors"
+                  >
+                    Sign In to Apply
+                  </Link>
+                </>
+              ) : user.role !== "seeker" ? (
+                <p className="font-body text-body-md text-light-on-surface-variant">
+                  You are signed in as an <strong>Employer</strong> (@
+                  {user.username}). Switch to a Job Seeker account to apply for
+                  roles.
+                </p>
+              ) : alreadyApplied ? (
+                <div className="flex flex-col gap-gutter-sm">
+                  <button
+                    type="button"
+                    disabled
+                    className="w-full inline-flex items-center justify-center gap-2 px-gutter-lg py-3 rounded bg-light-surface-container text-light-outline font-headline text-label-lg cursor-not-allowed"
+                  >
+                    <CheckCircle2 className="w-4 h-4 text-brand-emerald" />
+                    Application Submitted
+                  </button>
+                  <Link
+                    to="/my-applications"
+                    className="w-full inline-flex items-center justify-center px-gutter-md py-2.5 rounded border border-light-outline-variant text-light-on-surface font-headline text-label-lg hover:bg-light-surface-container-low transition-colors"
+                  >
+                    View My Applications
+                  </Link>
+                </div>
+              ) : (
+                <form
+                  onSubmit={handleApplication}
+                  className="flex flex-col gap-gutter-md"
+                >
+                  <p className="font-body text-body-md text-light-on-surface-variant">
+                    Applying as{" "}
+                    <strong className="text-light-on-surface">
+                      {user.fullname}
+                    </strong>{" "}
+                    (@{user.username}) with your saved JobSync profile.
+                  </p>
+
+                  <label className="flex flex-col gap-gutter-xs">
+                    <span className="font-label text-label-md text-light-on-surface">
+                      Cover Letter
+                    </span>
+                    <textarea
+                      rows={5}
+                      required
+                      minLength={10}
+                      value={coverLetter}
+                      onChange={(e) => setCoverLetter(e.target.value)}
+                      placeholder="Introduce yourself and highlight relevant experience (min. 10 characters)..."
+                      className="w-full rounded border border-light-outline-variant bg-light-surface-container-lowest p-3 font-body text-body-md text-light-on-surface placeholder:text-light-outline focus:border-light-primary focus:ring-2 focus:ring-light-primary-container focus:outline-none"
+                    />
+                  </label>
+
+                  <button
+                    type="submit"
+                    disabled={submitting}
+                    className="w-full inline-flex items-center justify-center gap-gutter-sm px-gutter-lg py-3 rounded bg-light-primary text-light-on-primary font-headline text-label-lg shadow-sm hover:bg-brand-indigo-hover transition-colors disabled:opacity-60 cursor-pointer"
+                  >
+                    {submitting ? "Submitting..." : "Apply Now"}
+                  </button>
+                </form>
+              )}
+
+              <button
+                type="button"
+                onClick={() => setSaved((s) => !s)}
+                className={`w-full inline-flex items-center justify-center gap-gutter-sm px-gutter-md py-2.5 rounded border font-headline text-label-lg transition-colors cursor-pointer ${
+                  saved
+                    ? "bg-light-primary-container border-light-primary text-light-on-primary-container"
+                    : "bg-light-surface-container-lowest text-light-on-surface border-light-outline-variant hover:bg-light-surface-container-low"
+                }`}
+              >
+                <Bookmark
+                  className="w-4 h-4"
+                  fill={saved ? "currentColor" : "none"}
+                />
+                <span>{saved ? "Role Saved" : "Save Role"}</span>
+              </button>
+            </div>
+
+            {/* Company Snapshot */}
+            <div className="bg-light-surface-container-lowest border border-light-outline-variant rounded-md p-gutter-lg shadow-sm flex flex-col gap-gutter-md">
+              <div className="flex items-center justify-between gap-gutter-sm">
+                <h2 className="font-headline text-title-md text-light-on-surface">
+                  Company Snapshot
+                </h2>
+                <span className="px-2.5 py-0.5 rounded-full bg-light-secondary-container text-light-on-secondary-container font-label text-label-sm">
+                  Verified
+                </span>
+              </div>
+              <p className="font-body text-body-md text-light-on-surface-variant">
+                {company.description ||
+                  "Verified employer hiring directly on JobSync."}
+              </p>
+              <dl className="grid grid-cols-2 gap-gutter-md pt-gutter-sm border-t border-light-outline-variant">
+                <div>
+                  <dt className="font-label text-label-sm text-light-outline">
+                    Industry
+                  </dt>
+                  <dd className="font-body text-body-md text-light-on-surface capitalize">
+                    {company.industry || "Technology"}
+                  </dd>
+                </div>
+                <div>
+                  <dt className="font-label text-label-sm text-light-outline">
+                    Headquarters
+                  </dt>
+                  <dd className="font-body text-body-md text-light-on-surface">
+                    {company.location || job.location}
+                  </dd>
+                </div>
+                {company.website && (
+                  <div className="col-span-2">
+                    <dt className="font-label text-label-sm text-light-outline">
+                      Website
+                    </dt>
+                    <dd className="font-body text-body-md">
+                      <a
+                        href={
+                          company.website.startsWith("http")
+                            ? company.website
+                            : `https://${company.website}`
+                        }
+                        target="_blank"
+                        rel="noreferrer"
+                        className="inline-flex items-center gap-1 text-light-primary hover:underline"
+                      >
+                        <span>{company.website}</span>
+                        <ExternalLink className="w-3.5 h-3.5" />
+                      </a>
+                    </dd>
+                  </div>
+                )}
+              </dl>
+            </div>
+          </aside>
         </div>
-      </section>
+      </main>
 
       <Footer />
     </div>

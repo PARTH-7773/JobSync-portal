@@ -29,3 +29,25 @@ export const getCompanyProfile = async (user_id) => {
     }
     return await Companies.findOne({ user_id });
 }
+
+export const getAllPublicCompanies = async () => {
+    return await Companies.aggregate([
+        {
+            $lookup: {
+                from: "jobs",
+                let: { cid: "$_id" },
+                pipeline: [
+                    { $match: { $expr: { $and: [{ $eq: ["$company_id", "$$cid"] }, { $eq: ["$status", "active"] }] } } },
+                    { $project: { _id: 1, title: 1, job_type: 1, location: 1, salary_range: 1 } }
+                ],
+                as: "activeJobs"
+            }
+        },
+        {
+            $addFields: {
+                activeJobCount: { $size: "$activeJobs" }
+            }
+        },
+        { $sort: { activeJobCount: -1, createdAt: -1 } }
+    ]);
+}

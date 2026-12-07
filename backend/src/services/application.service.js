@@ -117,13 +117,18 @@ export const getJobsApplication = async (emp_id) => {
                 jobTitle: { $first: '$job.title' },
                 jobLocation: { $first: '$job.location' },
                 jobType: { $first: '$job.job_type' },
+                jobCategory: { $first: '$job.category' },
+                jobStatus: { $first: '$job.status' },
+                jobCreatedAt: { $first: '$job.createdAt' },
                 companyName: { $first: '$company.company_name' },
                 totalApplications: { $sum: 1 },
                 application: {
                     $push: {
                         applicationId: '$_id',
                         applicantName: '$applicant.fullname',
+                        applicantUsername: '$applicant.username',
                         applicantEmail: '$applicant.email',
+                        applicantAvatar: '$applicant.avatar',
                         cover_letter:'$cover_letter',
                         status: '$status',
                         appliedAt: '$applied_date',
@@ -135,4 +140,29 @@ export const getJobsApplication = async (emp_id) => {
     ])
 
     return dashBoardData
+}
+
+export const updateApplicationStatus = async (emp_id, applicationId, status) => {
+    const validStatuses = ['pending', 'reviewed', 'accepted', 'rejected'];
+    if (!validStatuses.includes(status)) {
+        throw new Error('Invalid application status');
+    }
+    if (!mongoose.Types.ObjectId.isValid(applicationId)) {
+        throw new Error('Invalid application ID');
+    }
+
+    const appDoc = await Application.findById(applicationId).populate({
+        path: 'job_id',
+        populate: { path: 'company_id' }
+    });
+    if (!appDoc || !appDoc.job_id || !appDoc.job_id.company_id) {
+        return null;
+    }
+    if (String(appDoc.job_id.company_id.user_id) !== String(emp_id)) {
+        throw new Error("You don't have permission to update this application");
+    }
+
+    appDoc.status = status;
+    await appDoc.save();
+    return appDoc;
 }

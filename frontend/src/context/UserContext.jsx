@@ -1,4 +1,4 @@
-import { createContext, useEffect, useState } from "react";
+import { createContext, useCallback, useEffect, useState } from "react";
 import api from "../lib/api";
 
 export const UserDataContext = createContext();
@@ -6,36 +6,46 @@ export const UserDataContext = createContext();
 const UserContext = ({ children }) => {
   const [user, setUser] = useState(null);
   const [loading, setLoading] = useState(true);
-  const [seekerProfile, setSeekerProfile] = useState("");
+  const [seekerProfile, setSeekerProfile] = useState(null);
 
-  useEffect(() => {
-    const ckeckUserSession = async () => {
-      try {
-        const res = await api.get("/api/v1/user/profile");
-        // console.log(res)
-        if (res.status === 200 && res.data.success) {
-          setUser(res.data.data);
-        }
-        // console.log(res)
-      } catch (error) {
+  const refreshUser = useCallback(async (signal) => {
+    try {
+      const res = await api.get("/api/v1/user/profile", { signal });
+      if (res.status === 200 && res.data?.success) {
+        setUser(res.data.data || null);
+      } else {
         setUser(null);
-        setLoading(false);
-        console.log(error.response ? error.response : error.message);
-      } finally {
+      }
+    } catch (error) {
+      if (error?.name !== "CanceledError" && error?.code !== "ERR_CANCELED") {
+        setUser(null);
+      }
+    } finally {
+      if (!signal?.aborted) {
         setLoading(false);
       }
-    };
-    ckeckUserSession();
-  }, [!user]);
+    }
+  }, []);
+
+  useEffect(() => {
+    const controller = new AbortController();
+    refreshUser(controller.signal);
+    return () => controller.abort();
+  }, [refreshUser]);
 
   return (
-    <div>
-      <UserDataContext.Provider
-        value={{ user, setUser, loading, seekerProfile, setSeekerProfile }}
-      >
-        {children}
-      </UserDataContext.Provider>
-    </div>
+    <UserDataContext.Provider
+      value={{
+        user,
+        setUser,
+        loading,
+        seekerProfile,
+        setSeekerProfile,
+        refreshUser,
+      }}
+    >
+      {children}
+    </UserDataContext.Provider>
   );
 };
 

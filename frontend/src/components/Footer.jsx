@@ -1,151 +1,126 @@
-import {
-  RiFacebookFill,
-  RiInstagramLine,
-  RiLinkedinFill,
-  RiMapPinFill,
-  RiPhoneFill,
-  RiTwitterFill,
-} from "@remixicon/react";
-import { Mail } from "lucide-react";
 import { useContext } from "react";
 import { Link } from "react-router-dom";
+import { GitCompareArrows } from "lucide-react";
 import { UserDataContext } from "../context/UserContext";
 
 function Footer() {
   const { user } = useContext(UserDataContext);
+
   return (
-    <>
-      <footer className="main-footer">
-        <div className="container">
-          <div className="footer-grid max-lg:w-full max-lg:flex-1 max-lg:flex-col">
-            <div className="footer-col">
-              <div className="footer-logo">
-                <h2 className="font-bold ">
-                  Job<span style={{ color: "#3498db" }}>Sync</span>
-                </h2>
-              </div>
-              <p>
-                Connecting talent with opportunity. Find your dream career or
-                the perfect candidate with our modern recruitment platform.
-              </p>
-              <div className="social-links">
-                <a href="#">
-                  {/* <i className="fab fa-facebook-f"></i> */}
-                  <RiFacebookFill />
-                </a>
-                <a href="#">
-                  {/* <i className="fab fa-twitter"></i>  */}
-                  <RiTwitterFill />
-                </a>
-                <a href="#">
-                  {/* <i className="fab fa-linkedin-in"></i> */}
-                  <RiLinkedinFill />
-                </a>
-                <a href="#">
-                  {/* <i className="fab fa-instagram"></i> */}
-                  <RiInstagramLine />
-                </a>
-              </div>
-            </div>
-
-            <div className="footer-col">
-              <h3>Quick Links</h3>
-              <ul>
-                <li>
-                  <a href="index.php">Home</a>
-                </li>
-                <li>
-                  <a href="jobs.php">Browse Jobs</a>
-                </li>
-                {/* <?php if (isset($_SESSION['user_id'])): ?>
-                        <?php if (isset($_SESSION['role']) == 'employer'): ?> */}
-
-                {user &&
-                user?.role !== "seeker" &&
-                user?.role === "employer" ? (
-                  <>
-                    <li>
-                      <Link to={"/company-profile"}>Profile</Link>
-                    </li>
-                    <li>
-                      <Link to={"/post-job"}>Post Job</Link>
-                    </li>
-                    <li>
-                      <Link to={"/employer-dashboard"}>Dashboard</Link>
-                    </li>
-                  </>
-                ) : (
-                  user &&
-                  user?.role === "seeker" && (
-                    <>
-                      <li>
-                        <Link to={"/profile"}>My Profile</Link>
-                      </li>
-                      <li>
-                        <Link to={"/my-applications"}>My Application</Link>
-                      </li>
-                    </>
-                  )
-                )}
-
-                {/* <li>
-                  <a href="post-job.php">Post a Job</a>
-                </li>
-                <li>
-                  <a href="employer-dashboard.php">Dashboard</a>
-                </li> */}
-                {/* <?php else: ?> */}
-                {/* <li>
-                  <a href="my-applications.php">My Applications</a>
-                </li>
-                <li>
-                  <a href="profile.php">My Profile</a>
-                </li> */}
-                {/* <?php endif; ?>
-                    <?php else: ?> */}
-
-                {!user && (
-                  <>
-                    <li>
-                      <a href="login.php">Login</a>
-                    </li>
-                    <li>
-                      <a href="register.php">Register</a>
-                    </li>
-                  </>
-                )}
-                {/* <?php endif; ?> */}
-              </ul>
-            </div>
-
-            <div className="footer-col">
-              <h3>Contact Us</h3>
-              <ul className="contact-list">
-                <li>
-                  <i className="fas fa-map-marker-alt"></i>
-                  <RiMapPinFill size={18} />
-                  MODASA,COLLAGE COMPASS
-                </li>
-                <li>
-                  <i className="fas fa-envelope"></i>
-                  <Mail size={20} strokeWidth={2.5} /> parthcoder7773@gmail.com
-                </li>
-                <li>
-                  <i className="fas fa-phone"></i>
-                  <RiPhoneFill /> +91 9999999999
-                </li>
-              </ul>
-            </div>
-          </div>
-
-          <div className="footer-bottom">
-            <p>
-              &copy; 2026 JobSync. All rights reserved.
-            </p>
-          </div>
+    <footer className="bg-light-inverse-surface text-light-inverse-on-surface mt-auto">
+      <div className="max-w-7xl mx-auto px-gutter-md sm:px-gutter-lg py-12 grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-gutter-xl">
+        <div className="flex flex-col gap-gutter-sm">
+          <Link to="/" className="flex items-center gap-gutter-sm w-fit">
+            <span className="w-7 h-7 rounded bg-light-primary text-light-on-primary flex items-center justify-center">
+              <GitCompareArrows className="w-4 h-4" strokeWidth={2.2} />
+            </span>
+            <span className="font-headline text-headline-sm text-light-inverse-on-surface">
+              JobSync
+            </span>
+          </Link>
+          <p className="font-body text-body-sm text-light-surface-container-highest max-w-xs">
+            High-trust career discovery and structured hiring workflows for
+            modern engineering, product, and operations teams.
+          </p>
         </div>
-      </footer>
-    </>
+
+        <div className="flex flex-col gap-gutter-sm">
+          <h3 className="font-label text-label-md text-light-inverse-on-surface">
+            For Candidates
+          </h3>
+          <Link
+            to="/browse-job"
+            className="font-body text-body-sm text-light-surface-container-highest hover:text-light-inverse-on-surface transition-colors"
+          >
+            Browse Jobs
+          </Link>
+          <Link
+            to="/companies"
+            className="font-body text-body-sm text-light-surface-container-highest hover:text-light-inverse-on-surface transition-colors"
+          >
+            Verified Companies
+          </Link>
+          <Link
+            to={user?.role === "seeker" ? "/my-applications" : "/signIn"}
+            className="font-body text-body-sm text-light-surface-container-highest hover:text-light-inverse-on-surface transition-colors"
+          >
+            My Applications
+          </Link>
+        </div>
+
+        <div className="flex flex-col gap-gutter-sm">
+          <h3 className="font-label text-label-md text-light-inverse-on-surface">
+            For Employers
+          </h3>
+          <Link
+            to={user?.role === "employer" ? "/employer-dashboard" : "/signUp"}
+            className="font-body text-body-sm text-light-surface-container-highest hover:text-light-inverse-on-surface transition-colors"
+          >
+            Employer Dashboard
+          </Link>
+          <Link
+            to={user?.role === "employer" ? "/post-job" : "/signUp"}
+            className="font-body text-body-sm text-light-surface-container-highest hover:text-light-inverse-on-surface transition-colors"
+          >
+            Post a Job
+          </Link>
+          <Link
+            to={user?.role === "employer" ? "/company-profile" : "/signIn"}
+            className="font-body text-body-sm text-light-surface-container-highest hover:text-light-inverse-on-surface transition-colors"
+          >
+            Company Profile
+          </Link>
+        </div>
+
+        <div className="flex flex-col gap-gutter-sm">
+          <h3 className="font-label text-label-md text-light-inverse-on-surface">
+            Account
+          </h3>
+          {user ? (
+            <>
+              <Link
+                to="/profile"
+                className="font-body text-body-sm text-light-surface-container-highest hover:text-light-inverse-on-surface transition-colors"
+              >
+                User Profile
+              </Link>
+              <Link
+                to="/notification"
+                className="font-body text-body-sm text-light-surface-container-highest hover:text-light-inverse-on-surface transition-colors"
+              >
+                Notifications
+              </Link>
+            </>
+          ) : (
+            <>
+              <Link
+                to="/signIn"
+                className="font-body text-body-sm text-light-surface-container-highest hover:text-light-inverse-on-surface transition-colors"
+              >
+                Sign In
+              </Link>
+              <Link
+                to="/signUp"
+                className="font-body text-body-sm text-light-surface-container-highest hover:text-light-inverse-on-surface transition-colors"
+              >
+                Create Account
+              </Link>
+            </>
+          )}
+        </div>
+      </div>
+
+      <div className="border-t border-white/10">
+        <div className="max-w-7xl mx-auto px-gutter-md sm:px-gutter-lg py-4 flex flex-col sm:flex-row items-center justify-between gap-2">
+          <p className="font-body text-body-sm text-light-surface-container-highest">
+            &copy; {new Date().getFullYear()} JobSync. All rights reserved.
+          </p>
+          <p className="font-body text-body-sm text-light-surface-container-highest">
+            Built for transparent, high-trust hiring.
+          </p>
+        </div>
+      </div>
+    </footer>
   );
 }
 

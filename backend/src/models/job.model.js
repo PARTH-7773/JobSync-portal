@@ -41,7 +41,7 @@ const jobSchema = new mongoose.Schema({
     category: {
         type: String,
         required: [true, 'Job category is required'],
-        enum: ['technology', 'eduction', 'headlthcare', 'finance', 'marketing', 'sales', 'engineering']
+        enum: ['technology', 'education', 'eduction', 'healthcare', 'headlthcare', 'finance', 'marketing', 'sales', 'engineering', 'product & design', 'data & ai']
     },
     status: {
         type: String,

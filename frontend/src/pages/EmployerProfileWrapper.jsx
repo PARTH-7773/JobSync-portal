@@ -2,7 +2,6 @@ import { useContext, useEffect } from "react";
 import { UserDataContext } from "../context/UserContext";
 import { useNavigate } from "react-router-dom";
 import Hearder from "../components/Hearder";
-import toast from "react-hot-toast";
 
 function EmployerProfileWrapper({ children }) {
   const { loading, user } = useContext(UserDataContext);
@@ -11,7 +10,7 @@ function EmployerProfileWrapper({ children }) {
   useEffect(() => {
     if (!loading) {
       if (!user) {
-        navigate("/", { replace: true });
+        navigate("/signIn", { replace: true });
       } else if (user.role !== "employer") {
         navigate("/", { replace: true });
       }
@@ -20,14 +19,14 @@ function EmployerProfileWrapper({ children }) {
 
   if (loading) {
     return (
-      <>
-      <Hearder/>
-        <div className="flex justify-center items-center h-screen bg-gray-50">
-          <span className="text-xl font-semibold text-gray-600">
+      <div className="min-h-screen flex flex-col bg-light-surface">
+        <Hearder />
+        <div className="flex-1 flex justify-center items-center">
+          <span className="font-headline text-title-md text-light-on-surface-variant">
             Verifying session...
           </span>
         </div>
-      </>
+      </div>
     );
   }
 

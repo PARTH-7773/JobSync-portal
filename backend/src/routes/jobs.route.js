@@ -22,5 +22,7 @@ jobRouter.get('/browse-all-jobs', jobController.browseAllJobs)
 
 jobRouter.get("/get-job/:id", jobController.getJob);
 jobRouter.get("/active-jobs/:company_id", employerMiddleware , jobController.activeJobs)
+jobRouter.patch("/:id", employerMiddleware, jobController.updateJob)
+jobRouter.delete("/:id", employerMiddleware, jobController.deleteJob)
 
 export default jobRouter;

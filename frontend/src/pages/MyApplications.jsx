@@ -1,204 +1,162 @@
-import { useContext, useState } from "react";
-import { JobdataContext } from "../context/JobContext";
-import Hearder from "../components/Hearder";
-import { MapPin } from "lucide-react";
-import { RiMoneyCnyBoxFill } from "@remixicon/react";
-import Footer from "../components/Footer";
+import { useContext, useEffect, useState } from "react";
 import { Link } from "react-router-dom";
-import Jobs from "../hooks/jobs";
+import { ArrowRight, Briefcase, MapPin } from "lucide-react";
+import Hearder from "../components/Hearder";
+import Footer from "../components/Footer";
+import { JobdataContext } from "../context/JobContext";
+import JobsHook from "../hooks/jobs";
+import { formatDate, getInitials } from "../utils/utils";
+
+const STATUS_STYLES = {
+  pending: "bg-light-warning-container text-light-on-warning-container",
+  reviewed: "bg-light-primary-container text-light-on-primary-container",
+  accepted: "bg-light-secondary-container text-light-on-secondary-container",
+  rejected: "bg-light-error-container text-light-on-error-container",
+};
 
 function MyApplications() {
-  // const [myApplications, setMyApplications] = useState(true);
-  const { getAllApplication } = Jobs();
   const { seekerJobApplications } = useContext(JobdataContext);
+  const { getAllApplication } = JobsHook();
+  const [loading, setLoading] = useState(true);
 
-  // console.log(jobApplications);
+  useEffect(() => {
+    const controller = new AbortController();
+    let active = true;
+    setLoading(true);
+    getAllApplication(controller.signal).finally(() => {
+      if (active && !controller.signal.aborted) setLoading(false);
+    });
+    return () => {
+      active = false;
+      controller.abort();
+    };
+  }, [getAllApplication]);
 
-  if (!seekerJobApplications) {
-    (async () => {
-      await getAllApplication();
-    })();
-  }
-  //   const checkStatus = () => {
-  //     if (status === "pending") {
-  //       return "pending";
-  //     } else if (status === "reviewed") {
-  //       return "reviewed";
-  //     } else if (status === "accepted") {
-  //       return "accepted";
-  //     } else if (status === "rejected") {
-  //       return "rejected";
-  //     } else {
-  //       return "reviewed";
-  //     }
-  //   };
+  const applications = Array.isArray(seekerJobApplications)
+    ? seekerJobApplications
+    : [];
 
   return (
-    <div>
+    <div className="min-h-screen flex flex-col bg-light-surface text-light-on-surface">
       <Hearder />
-      <section>
-        <div className="dashboard-container">
-          <div className="container">
-            <h2
-              style={{
-                color: "#2c3e50",
-                fontSize: "1.8rem",
-                marginBottom: "0.5rem",
-              }}
-              className="font-bold"
-            >
+
+      <main className="flex-1 max-w-7xl w-full mx-auto px-gutter-md sm:px-gutter-lg py-gutter-xl flex flex-col gap-gutter-lg">
+        <div className="flex flex-wrap items-end justify-between gap-gutter-md">
+          <div className="flex flex-col gap-gutter-xs">
+            <h1 className="font-headline text-headline-lg text-light-on-surface">
               My Applications
-            </h2>
-            <p style={{ color: "#666" }}>
-              Track the status of your job applications
+            </h1>
+            <p className="font-body text-body-md text-light-on-surface-variant">
+              Track the real-time status of your submitted job applications.
             </p>
-            {/* <?php if ($applications->num_rows > 0): ?> */}
-            <div className="app-grid">
-              {seekerJobApplications &&
-                seekerJobApplications.map((job) => (
-                  <div key={job._id}>
-                    {/* {console.log(job)} */}
-                    {/* <?php while($app = $applications->fetch_assoc()): ?> */}
-                    <div className="app-card">
-                      <div className="app-header-bg">
-                        <span
-                          className={`status-pill  
-                        status-${job?.status}
-                        `}
-                        >
-                          {/* status-<?php echo $app['status']; ?> */}
-                          {/* <?php echo ucfirst($app['status']); ?> */}
-                          {job?.status}
+          </div>
+          <Link
+            to="/browse-job"
+            className="inline-flex items-center gap-1.5 font-headline text-label-lg text-light-primary hover:underline"
+          >
+            <span>Browse more roles</span>
+            <ArrowRight className="w-4 h-4" />
+          </Link>
+        </div>
+
+        {loading ? (
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-gutter-md">
+            {[1, 2, 3].map((n) => (
+              <div
+                key={n}
+                className="h-52 rounded-md border border-light-outline-variant bg-light-surface-container-lowest animate-pulse"
+              />
+            ))}
+          </div>
+        ) : applications.length > 0 ? (
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-gutter-md items-stretch">
+            {applications.map((app) => {
+              const job = app.job_detail || {};
+              const companyName =
+                job.company_detail?.company_name || "Hiring Team";
+              const status = (app.status || "pending").toLowerCase();
+              return (
+                <article
+                  key={app._id}
+                  className="h-full bg-light-surface-container-lowest border border-light-outline-variant rounded-md p-gutter-lg shadow-sm flex flex-col justify-between gap-gutter-md"
+                >
+                  <div className="flex flex-col gap-gutter-md">
+                    <header className="flex items-start justify-between gap-gutter-sm">
+                      <div className="flex items-center gap-gutter-sm">
+                        <div className="w-10 h-10 rounded bg-light-primary-container text-light-on-primary-container flex items-center justify-center font-headline text-label-lg shrink-0">
+                          {getInitials(companyName)}
+                        </div>
+                        <div>
+                          <p className="font-label text-label-md text-light-on-surface-variant">
+                            {companyName}
+                          </p>
+                          <p className="font-body text-body-sm text-light-outline capitalize">
+                            {job.job_type || "Full-time"}
+                          </p>
+                        </div>
+                      </div>
+
+                      <span
+                        className={`px-2.5 py-0.5 rounded-full font-label text-label-sm capitalize ${
+                          STATUS_STYLES[status] || STATUS_STYLES.pending
+                        }`}
+                      >
+                        {status}
+                      </span>
+                    </header>
+
+                    <h2 className="font-headline text-title-md text-light-on-surface">
+                      {job.title || "Untitled Position"}
+                    </h2>
+
+                    <div className="flex flex-col gap-gutter-xs text-light-on-surface-variant">
+                      <div className="flex items-center gap-1.5">
+                        <MapPin className="w-3.5 h-3.5 text-light-outline shrink-0" />
+                        <span className="font-body text-body-sm">
+                          {job.location || "Remote"}
                         </span>
                       </div>
-
-                      <div className="app-body">
-                        <div className="app-company-logo">
-                          {/* <?php if ($app['logo']): ?> */}
-                          <img
-                            src="uploads/<?php echo htmlspecialchars($app['logo']); ?>"
-                            style={{
-                              width: "100%",
-                              height: "100%",
-                              objectFit: "cover",
-                              borderRadius: "12px",
-                            }}
-                          />
-                          {/* <?php else: ?> */}
-                          <i className="fas fa-building"></i>
-                          {/* <?php endif; ?> */}
-                        </div>
-
-                        <h3
-                          style={{
-                            marginBottom: "5px",
-                            color: "#2c3e50",
-                            //   fontSize: "1.2rem",
-                          }}
-                          className="font-bold text-xl"
-                        >
-                          {/* <?php echo htmlspecialchars($app['title']); ?> */}
-                          {job?.job_detail?.title}
-                        </h3>
-                        <div
-                          style={{
-                            color: "#667eea",
-                            fontWeight: 600,
-                            fontSize: "0.95rem",
-                            marginBottom: "10px",
-                          }}
-                        >
-                          {/* <?php echo htmlspecialchars($app['company_name']); ?> */}
-                          {job?.job_detail?.company_detail?.company_name}
-                        </div>
-
-                        <div
-                          className="job-details font-normal"
-                          style={{ display: "block", marginBottom: 0 }}
-                        >
-                          <span>
-                            {/* <i className="fas fa-map-marker-alt"></i> */}
-                            {/* <?php echo htmlspecialchars($app['location']); ?> */}
-                            <div className="flex items-center gap-1">
-                              <MapPin size={15} />
-                              {job?.job_detail?.location.length > 15
-                                ? job?.job_detail?.location?.slice(0, 15) +
-                                  "..."
-                                : job?.job_detail?.location}
-                            </div>
-                          </span>
-                          <span>
-                            {/* <i className="fas fa-money-bill-wave"></i> */}
-                            <div className="flex items-center gap-1 ">
-                              <RiMoneyCnyBoxFill size={15} />
-                              {/* <?php echo htmlspecialchars($app['salary_range']); ?> */}
-                              {job?.job_detail?.salary_range}
-                            </div>
-                          </span>
-                        </div>
-
-                        <div className="app-meta">
-                          <span>
-                            Applied:{" "}
-                            {/* <?php echo date('M d, Y', strtotime($app['applied_date'])); ?> */}
-                            {job?.applied_date.split("T")[0]}
-                          </span>
-                          <Link
-                            to={`/job-details/${job?.job_id}`}
-                            style={{ color: "#3498db", fontWeight: 500 }}
-                          >
-                            View Job
-                          </Link>
-                        </div>
-                      </div>
+                      <p className="font-mono text-mono-sm text-light-on-surface tabular-nums">
+                        {job.salary_range}
+                      </p>
                     </div>
-                    {/* <?php endwhile; ?> */}
                   </div>
-                ))}
-            </div>
-            {/* ) : ( */}
-            {/* <?php else: ?> */}
 
-            {!seekerJobApplications && (
-              <div
-                style={{
-                  background: "white",
-                  padding: "4rem",
-                  textAlign: "center",
-                  borderRadius: "15px",
-                  marginTop: "2rem",
-                  boxShadow: "0 5px 20px rgba(0,0,0,0.05)",
-                }}
-              >
-                <div
-                  style={{
-                    fontSize: "4rem",
-                    color: "#e0e6ff",
-                    marginBottom: "1rem",
-                  }}
-                >
-                  <i className="fas fa-file-contract"></i>
-                </div>
-                <h3
-                  className="font-bold"
-                  style={{ color: "#2c3e50", marginBottom: "0.3rem" }}
-                >
-                  No Applications Yet
-                </h3>
-                <p style={{ color: "#666", marginBottom: "2rem" }}>
-                  You haven't applied to any jobs yet. Start exploring
-                  opportunities!
-                </p>
-                <Link to={"/browse-job"} className="btn-primary">
-                  Browse Jobs
-                </Link>
-              </div>
-            )}
-            {/* )} */}
-            {/* <?php endif; ?> */}
+                  <footer className="flex items-center justify-between gap-gutter-sm pt-gutter-sm border-t border-light-outline-variant">
+                    <span className="font-body text-body-sm text-light-outline">
+                      Applied {formatDate(app.applied_date || app.createdAt)}
+                    </span>
+                    <Link
+                      to={`/job-details/${app.job_id}`}
+                      className="font-headline text-label-md text-light-primary hover:underline"
+                    >
+                      View Job
+                    </Link>
+                  </footer>
+                </article>
+              );
+            })}
           </div>
-        </div>
-      </section>
+        ) : (
+          <div className="bg-light-surface-container-lowest border border-light-outline-variant rounded-md p-gutter-xl text-center flex flex-col items-center gap-gutter-sm">
+            <Briefcase className="w-8 h-8 text-light-outline" />
+            <h2 className="font-headline text-title-md text-light-on-surface">
+              No applications submitted yet
+            </h2>
+            <p className="font-body text-body-md text-light-on-surface-variant max-w-md">
+              Explore open roles and submit your first application to track it
+              here.
+            </p>
+            <Link
+              to="/browse-job"
+              className="mt-2 px-gutter-lg py-2.5 rounded bg-light-primary text-light-on-primary font-headline text-label-lg hover:bg-brand-indigo-hover"
+            >
+              Browse Open Jobs
+            </Link>
+          </div>
+        )}
+      </main>
+
       <Footer />
     </div>
   );
