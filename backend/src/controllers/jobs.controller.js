@@ -23,7 +23,6 @@ const newJob = async (req, res) => {
             })
         }
         const job = await createJob({ company_id: company._id, title, description, requirements, location, salary_range, job_type, category })
-        console.log(job)
 
         return res.status(job ? 201 : 404).json({
             success: job ? true : false,
@@ -31,7 +30,6 @@ const newJob = async (req, res) => {
             data: job ? job : null
         })
     } catch (error) {
-        console.log(error)
         if (error instanceof Error) {
             if (error.name === 'ValidationError') {
                 return res.status(400).json({

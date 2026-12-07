@@ -16,6 +16,7 @@ import EmployerProfileWrapper from "./pages/EmployerProfileWrapper";
 import Notification from "./pages/Notification";
 import Employer_Dashboard from "./pages/Employer_Dashboard";
 import View_applications from "./pages/View_applications";
+import NotFound from "./pages/NotFound";
 
 function App() {
   return (
@@ -89,7 +90,9 @@ function App() {
               <View_applications />
             </EmployerProfileWrapper>
           }
-        />
+        />  
+
+      <Route path="*" element={<NotFound />} />
       </Routes>
     </div>
   );

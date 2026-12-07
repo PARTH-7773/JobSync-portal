@@ -8,6 +8,7 @@ node_modules/
 UI/
 .pnp
 .pnp.js
+firebase.json
 
 # --- Environment & Sensitive Credentials ---
 .env

@@ -53,7 +53,6 @@ function Profile() {
     }
     return () => controller.abort();
   }, [user, getSeekerProfile, getComapanyProfile]);
-
   useEffect(() => {
     if (seekerProfile) {
       setSkills(seekerProfile.skills || "");
@@ -140,8 +139,8 @@ function Profile() {
             <div className="flex flex-col sm:flex-row sm:items-center gap-gutter-lg">
               {user.avatar ? (
                 <img
-                  src={user.avatar}
-                  alt={user.fullname}
+                  src={user?.avatar}
+                  alt={user?.fullname}
                   className="w-20 h-20 rounded-full object-cover border border-light-outline-variant shrink-0"
                 />
               ) : (

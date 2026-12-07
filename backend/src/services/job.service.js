@@ -4,7 +4,6 @@ import Job from "../models/job.model.js"
 
 export const createJob = async ({ company_id, title, description, requirements, location, salary_range, job_type, category }) => {
 
-    console.log(company_id, title, description, requirements, location, salary_range, job_type, category)
     if (!company_id || !title || !description || !requirements || !location || !salary_range || !job_type || !category) {
         throw new Error("All fields are required")
     }
