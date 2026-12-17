@@ -28,7 +28,6 @@ async function createComponie(req, res) {
             message: error.message,
         })
     }
-
 }
 
 async function Profile(req, res) {
