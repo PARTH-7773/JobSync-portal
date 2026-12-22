@@ -117,9 +117,9 @@ const getApply = async (req, res) => {
 const getAllJobsApplications = async (req, res) => {
 
     const emp_id = req.user._id
-
     try {
         const applications = await getJobsApplication(emp_id);
+
 
         if (applications.length > 0) {
             return res.status(200).json({
