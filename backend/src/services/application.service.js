@@ -69,48 +69,61 @@ export const getJobsApplication = async (emp_id) => {
 
     // return applications;
 
-    const employer_id = new mongoose.Types.ObjectId(emp_id);
+    // const employer_id = new mongoose.Types.ObjectId(emp_id);
+    // console.log(employer_id)
+
+    const employerObjectId =
+        emp_id instanceof mongoose.Types.ObjectId
+            ? emp_id
+            : new mongoose.Types.ObjectId(emp_id);
 
     const dashBoardData = await Application.aggregate([
-        // 1. Look up job datails
+        // 1. Lookup job details
         {
             $lookup: {
                 from: 'jobs',
                 localField: 'job_id',
                 foreignField: '_id',
-                as: 'job'
-            }
+                as: 'job',
+            },
         },
         { $unwind: '$job' },
-        // 2. Looking up company details using job.company_id
+
+        // 2. Lookup company details
         {
             $lookup: {
                 from: 'companies',
                 localField: 'job.company_id',
                 foreignField: '_id',
-                as: 'company'
-            }
+                as: 'company',
+            },
         },
         { $unwind: '$company' },
 
-        // 3. Filter applications where the company owner matches employer_id 
+        // 3. Filter by employer (cast to ObjectId)
         {
             $match: {
-                'company.user_id': employer_id
-            }
+                'company.user_id': employerObjectId,
+            },
         },
 
-        // 4. Look up applicant(seeker) details
+        // 4. Lookup applicant (keep application even if user doc is missing while debugging)
         {
             $lookup: {
                 from: 'users',
                 localField: 'seeker_id',
                 foreignField: '_id',
-                as: 'applicant'
-            }
+                as: 'applicant',
+            },
         },
-        { $unwind: '$applicant' },
-        // 5. Group all applications by Job ID 
+        {
+            $unwind: {
+                path: '$applicant',
+                preserveNullAndEmptyArrays: true,
+            },
+        },
+
+        // 5. Group by Job ID
         {
             $group: {
                 _id: '$job._id',
@@ -129,15 +142,84 @@ export const getJobsApplication = async (emp_id) => {
                         applicantUsername: '$applicant.username',
                         applicantEmail: '$applicant.email',
                         applicantAvatar: '$applicant.avatar',
-                        cover_letter:'$cover_letter',
+                        cover_letter: '$cover_letter',
                         status: '$status',
                         appliedAt: '$applied_date',
-                    }
-                }
-            }
+                    },
+                },
+            },
         },
-        { $sort: { totalApplications: -1 } }
-    ])
+        { $sort: { totalApplications: -1 } },
+    ]);
+
+
+    // const dashBoardData = await Application.aggregate([
+    //     // 1. Look up job datails
+    //     {
+    //         $lookup: {
+    //             from: 'jobs',
+    //             localField: 'job_id',
+    //             foreignField: '_id',
+    //             as: 'job'
+    //         }
+    //     },
+    //     { $unwind: '$job' },
+    //     // 2. Looking up company details using job.company_id
+    //     {
+    //         $lookup: {
+    //             from: 'companies',
+    //             localField: 'job.company_id',
+    //             foreignField: '_id',
+    //             as: 'company'
+    //         }
+    //     },
+    //     { $unwind: '$company' },
+
+    //     // 3. Filter applications where the company owner matches employer_id 
+    //     {
+    //         $match: {
+    //             'company.user_id': employer_id
+    //         }
+    //     },
+
+    //     // 4. Look up applicant(seeker) details
+    //     {
+    //         $lookup: {
+    //             from: 'users',
+    //             localField: 'seeker_id',
+    //             foreignField: '_id',
+    //             as: 'applicant'
+    //         }
+    //     },
+    //     { $unwind: '$applicant' },
+    //     // 5. Group all applications by Job ID 
+    //     {
+    //         $group: {
+    //             _id: '$job._id',
+    //             jobTitle: { $first: '$job.title' },
+    //             jobLocation: { $first: '$job.location' },
+    //             jobType: { $first: '$job.job_type' },
+    //             jobCategory: { $first: '$job.category' },
+    //             jobStatus: { $first: '$job.status' },
+    //             jobCreatedAt: { $first: '$job.createdAt' },
+    //             companyName: { $first: '$company.company_name' },
+    //             totalApplications: { $sum: 1 },
+    //             application: {
+    //                 $push: {
+    //                     applicationId: '$_id',
+    //                     applicantName: '$applicant.fullname',
+    //                     applicantUsername: '$applicant.username',
+    //                     applicantEmail: '$applicant.email',
+    //                     applicantAvatar: '$applicant.avatar',
+    //                     cover_letter:'$cover_letter',
+    //                     status: '$status',
+    //                     appliedAt: '$applied_date',
+    //                 }
+    //             }
+    //         }
+    //     },
+    //     { $sort: { totalApplications: -1 } }
+    // ])
 
     return dashBoardData
 }
