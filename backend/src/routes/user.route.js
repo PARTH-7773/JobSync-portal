@@ -4,6 +4,11 @@ import { authMiddleware, seekerMiddleware } from "../middlewares/auth.middleware
 import { userLoginValidation, userRegisterValidation } from "../validations/UserInput.validation.js";
 
 const router = Router()
+
+router.get("/health", (req,res)=>{
+     return res.json({ success: true, message: "All good.." });
+})
+
 /**
  * POST - POST/api/v1/user/register
  * @access - public
