@@ -19,7 +19,7 @@ const newJob = async (req, res) => {
         if (!company) {
             return res.status(404).json({
                 success: false,
-                message: "❌Please fill the company profile first"
+                message: "Please fill the company profile first"
             })
         }
         const job = await createJob({ company_id: company._id, title, description, requirements, location, salary_range, job_type, category })
