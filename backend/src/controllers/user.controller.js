@@ -2,6 +2,7 @@ import { validationResult } from "express-validator";
 import Redis from "ioredis";
 import https from "https";
 import jwt from "jsonwebtoken";
+import {getAuth} from 'firebase-admin/auth'
 import {
   createUser,
   createSeekerProfile,
@@ -10,6 +11,7 @@ import {
 } from "../services/user.service.js";
 import BlackListToken from "../models/blackList.model.js";
 import User from "../models/user.model.js";
+import app from "../config/firebase.js";
 
 // Redis Client
 const redis = new Redis(process.env.REDIS_URI, {
@@ -53,27 +55,32 @@ const fetchGooglePublicCerts = () => {
 };
 
 const verifyFirebaseIdToken = async (idToken) => {
-  const unverified = jwt.decode(idToken, { complete: true });
-  if (!unverified || !unverified.header?.kid) {
-    throw new Error("Invalid Firebase token header");
-  }
-  const certs = await fetchGooglePublicCerts();
-  const cert = certs[unverified.header.kid];
-  if (!cert) {
-    throw new Error("Unable to find matching Google public certificate");
-  }
-  const decoded = jwt.verify(idToken, cert, { algorithms: ["RS256"] });
-  const projectId = process.env.FIREBASE_PROJECT_ID || decoded.aud;
-  if (!decoded.aud || decoded.aud !== projectId) {
-    throw new Error("Invalid Firebase token audience");
-  }
-  if (decoded.iss !== `https://securetoken.google.com/${projectId}`) {
-    throw new Error("Invalid Firebase token issuer");
-  }
-  if (!decoded.sub || !decoded.email) {
-    throw new Error("Firebase token missing required claims");
-  }
+  const decoded = await getAuth(app).verifyIdToken(idToken)
+  console.log(decoded)
   return decoded;
+
+
+  // const unverified = jwt.decode(idToken, { complete: true });
+  // if (!unverified || !unverified.header?.kid) {
+  //   throw new Error("Invalid Firebase token header");
+  // }
+  // const certs = await fetchGooglePublicCerts();
+  // const cert = certs[unverified.header.kid];
+  // if (!cert) {
+  //   throw new Error("Unable to find matching Google public certificate");
+  // }
+  // const decoded = jwt.verify(idToken, cert, { algorithms: ["RS256"] });
+  // const projectId = process.env.FIREBASE_PROJECT_ID || decoded.aud;
+  // if (!decoded.aud || decoded.aud !== projectId) {
+  //   throw new Error("Invalid Firebase token audience");
+  // }
+  // if (decoded.iss !== `https://securetoken.google.com/${projectId}`) {
+  //   throw new Error("Invalid Firebase token issuer");
+  // }
+  // if (!decoded.sub || !decoded.email) {
+  //   throw new Error("Firebase token missing required claims");
+  // }
+  // return decoded;
 };
 
 const setAuthCookie = (res, token) => {
